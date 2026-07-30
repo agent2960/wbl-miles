@@ -1,0 +1,839 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="WBL Miles">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>WBL Mileage</title>
+<style>
+:root{
+  --accent:#9d1c20; --accent-dark:#7e1519; --green:#1c7c3c; --green-dark:#166232;
+  --bg:#f2f3f5; --card:#ffffff; --ink:#1c1e21; --muted:#6b7280; --line:#e3e5e8;
+  --warn:#b45309;
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;}
+body{padding-bottom:calc(72px + env(safe-area-inset-bottom));}
+header{background:var(--accent);color:#fff;padding:calc(14px + env(safe-area-inset-top)) 16px 12px;
+  position:sticky;top:0;z-index:5;}
+header h1{margin:0;font-size:18px;font-weight:700;letter-spacing:.3px;}
+header .sub{font-size:12px;opacity:.85;margin-top:2px;}
+main{padding:14px;max-width:560px;margin:0 auto;}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px;
+  box-shadow:0 1px 2px rgba(0,0,0,.04);}
+.card h2{margin:0 0 8px;font-size:15px;}
+.bigbtn{display:block;width:100%;padding:18px;border:none;border-radius:14px;font-size:19px;font-weight:700;
+  color:#fff;background:var(--green);cursor:pointer;}
+.bigbtn:active{background:var(--green-dark);}
+.bigbtn.red{background:var(--accent);} .bigbtn.red:active{background:var(--accent-dark);}
+.btn{display:inline-block;padding:12px 16px;border:none;border-radius:10px;font-size:15px;font-weight:600;
+  color:#fff;background:var(--accent);cursor:pointer;}
+.btn.green{background:var(--green);}
+.btn.gray{background:#e7e8ea;color:var(--ink);}
+.btn.small{padding:7px 10px;font-size:13px;border-radius:8px;}
+.btn:disabled{opacity:.5;}
+.btnrow{display:flex;gap:10px;margin-top:10px;} .btnrow .btn{flex:1;text-align:center;}
+.linklike{background:none;border:none;color:var(--accent);font-size:14px;padding:8px 4px;cursor:pointer;}
+label{display:block;font-size:12.5px;font-weight:600;color:var(--muted);margin:10px 0 4px;}
+input[type=text],input[type=number],input[type=date],input[type=month],input[type=url],select,textarea{
+  width:100%;padding:11px 12px;font-size:16px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:0;border-color:transparent;}
+.hint{font-size:12px;color:var(--muted);margin-top:4px;line-height:1.4;}
+.pill{display:inline-block;font-size:11px;font-weight:700;padding:3px 8px;border-radius:99px;}
+.pill.est{background:#fef3c7;color:#92400e;} .pill.gps{background:#dcfce7;color:#166534;}
+.pill.man{background:#e0e7ff;color:#3730a3;}
+.stoplist{margin:8px 0 0;padding:0;list-style:none;}
+.stoplist li{display:flex;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px;align-items:baseline;}
+.stoplist li:last-child{border-bottom:none;}
+.stoplist .dot{flex:0 0 10px;height:10px;border-radius:99px;background:var(--accent);position:relative;top:1px;}
+.stoplist .dot.first{background:var(--green);}
+.stoplist .meta{color:var(--muted);font-size:12px;}
+.legrow{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px;}
+.legrow:last-child{border-bottom:none;}
+.legrow .mi{font-weight:700;white-space:nowrap;}
+.total{display:flex;justify-content:space-between;font-size:15px;font-weight:700;padding-top:10px;}
+nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);display:flex;
+  padding-bottom:env(safe-area-inset-bottom);z-index:5;}
+nav button{flex:1;background:none;border:none;padding:9px 0 7px;font-size:11px;font-weight:600;color:var(--muted);cursor:pointer;}
+nav button.on{color:var(--accent);}
+nav button svg{display:block;margin:0 auto 2px;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;}
+.sheet-mask{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:20;display:none;}
+.sheet-mask.open{display:block;}
+.sheet{position:fixed;left:0;right:0;bottom:0;background:#fff;border-radius:18px 18px 0 0;z-index:21;
+  transform:translateY(105%);transition:transform .22s ease;max-height:88vh;overflow-y:auto;
+  padding:18px 16px calc(20px + env(safe-area-inset-bottom));}
+.sheet.open{transform:translateY(0);}
+.sheet h3{margin:0 0 4px;font-size:17px;}
+.statgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px;}
+.stat{background:var(--bg);border-radius:10px;padding:10px;}
+.stat .v{font-size:20px;font-weight:800;} .stat .k{font-size:11.5px;color:var(--muted);font-weight:600;}
+.triphead{display:flex;justify-content:space-between;align-items:center;}
+.triphead .d{font-weight:700;font-size:14.5px;}
+.empty{color:var(--muted);text-align:center;padding:26px 10px;font-size:14px;line-height:1.5;}
+.gpsstate{display:flex;align-items:center;gap:8px;font-size:13.5px;color:var(--muted);padding:8px 0;}
+.spinner{width:16px;height:16px;border:2.5px solid var(--line);border-top-color:var(--accent);border-radius:99px;
+  animation:spin .8s linear infinite;flex:0 0 16px;}
+@keyframes spin{to{transform:rotate(360deg)}}
+.sug{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;}
+.sug button{background:#f6e7e8;color:var(--accent-dark);border:none;border-radius:99px;padding:7px 12px;font-size:13px;font-weight:600;cursor:pointer;}
+.rowflex{display:flex;gap:10px;} .rowflex>div{flex:1;}
+.danger{color:#b91c1c;}
+.checkline{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:14px;}
+.checkline input{width:20px;height:20px;}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom));
+  background:#1c1e21;color:#fff;font-size:13.5px;padding:10px 16px;border-radius:99px;z-index:40;opacity:0;
+  transition:opacity .25s;pointer-events:none;max-width:86vw;text-align:center;}
+.toast.show{opacity:.95;}
+.placerow{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px;}
+.placerow:last-child{border-bottom:none;}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="hdrTitle">WBL Mileage</h1>
+  <div class="sub" id="hdrSub">Lowndes County Schools &middot; Local Travel</div>
+</header>
+<main>
+  <section id="view-trip"></section>
+  <section id="view-log" style="display:none"></section>
+  <section id="view-report" style="display:none"></section>
+  <section id="view-settings" style="display:none"></section>
+</main>
+
+<nav>
+  <button id="nav-trip" onclick="showView('trip')">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>Trip</button>
+  <button id="nav-log" onclick="showView('log')">
+    <svg viewBox="0 0 24 24"><path d="M5 4h14v16H5z"/><path d="M9 8h6M9 12h6M9 16h4"/></svg>Log</button>
+  <button id="nav-report" onclick="showView('report')">
+    <svg viewBox="0 0 24 24"><path d="M4 20h16"/><path d="M7 16v-5M12 16V6M17 16v-8"/></svg>Report</button>
+  <button id="nav-settings" onclick="showView('settings')">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.5-2-3.4-2.3 1a7 7 0 0 0-2-1.2L14.2 3h-4l-.4 2.7a7 7 0 0 0-2 1.2l-2.3-1-2 3.4 2 1.5A7 7 0 0 0 5 12c0 .4 0 .8.1 1.2l-2 1.5 2 3.4 2.3-1a7 7 0 0 0 2 1.2l.4 2.7h4l.4-2.7a7 7 0 0 0 2-1.2l2.3 1 2-3.4-2-1.5c.1-.4.1-.8.1-1.2z"/></svg>Settings</button>
+</nav>
+
+<div class="sheet-mask" id="sheetMask" onclick="closeSheet()"></div>
+<div class="sheet" id="sheet"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============================================================
+   WBL Mileage Tracker — single-file app
+   Data lives in localStorage on this phone. Use Settings > Backup.
+   ============================================================ */
+
+// ---------- state ----------
+const LS_KEY = 'wblMileage.v1';
+let S = load();
+function load(){
+  try{
+    const raw = localStorage.getItem(LS_KEY);
+    if(raw) return JSON.parse(raw);
+  }catch(e){}
+  return { settings:{name:'',empId:'',school:'Lowndes High School',rate:0.725,syncUrl:''},
+           places:[], trips:[], active:null, lastOdo:null };
+}
+function save(){ localStorage.setItem(LS_KEY, JSON.stringify(S)); }
+function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
+
+// ---------- utils ----------
+function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function fmtTime(ts){ return new Date(ts).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}); }
+function fmtDate(d){ // d = 'YYYY-MM-DD'
+  const [y,m,dd] = d.split('-').map(Number);
+  return new Date(y,m-1,dd).toLocaleDateString([], {weekday:'short',month:'short',day:'numeric'});
+}
+function todayStr(){ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function monthOf(dstr){ return dstr.slice(0,7); }
+function round1(x){ return Math.round(x*10)/10; }
+function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show');
+  clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('show'), 2600); }
+function haversineMi(a,b){
+  const R=3958.8, toR=x=>x*Math.PI/180;
+  const dLat=toR(b.lat-a.lat), dLon=toR(b.lon-a.lon);
+  const h=Math.sin(dLat/2)**2 + Math.cos(toR(a.lat))*Math.cos(toR(b.lat))*Math.sin(dLon/2)**2;
+  return 2*R*Math.asin(Math.sqrt(h));
+}
+
+// ---------- geolocation ----------
+function getGPS(){
+  return new Promise((resolve,reject)=>{
+    if(!navigator.geolocation) return reject(new Error('No GPS on this device/browser'));
+    navigator.geolocation.getCurrentPosition(
+      p=>resolve({lat:p.coords.latitude, lon:p.coords.longitude, acc:p.coords.accuracy}),
+      e=>reject(new Error(e.code===1?'Location permission denied — allow it in Settings > Safari (or the aA menu).':'Could not get a GPS fix.')),
+      {enableHighAccuracy:true, timeout:15000, maximumAge:15000});
+  });
+}
+async function reverseGeocode(pt){
+  try{
+    const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${pt.lat}&lon=${pt.lon}&zoom=17`);
+    if(!r.ok) throw 0;
+    const j = await r.json();
+    const a = j.address||{};
+    const name = j.name || a.amenity || a.shop || a.building || '';
+    const road = [a.house_number, a.road].filter(Boolean).join(' ');
+    const city = a.town || a.city || a.village || a.hamlet || '';
+    const short = name ? (name + (city?(' ('+city+')'):'')) : [road, city].filter(Boolean).join(', ');
+    return { short: short || (j.display_name||'').split(',').slice(0,2).join(','), full: j.display_name||'' };
+  }catch(e){ return {short:'', full:''}; }
+}
+async function routeMiles(a,b){
+  try{
+    const r = await fetch(`https://router.project-osrm.org/route/v1/driving/${a.lon},${a.lat};${b.lon},${b.lat}?overview=false`);
+    if(!r.ok) throw 0;
+    const j = await r.json();
+    if(j.routes && j.routes[0]) return {mi: round1(j.routes[0].distance/1609.344), routed:true};
+    throw 0;
+  }catch(e){
+    return {mi: round1(haversineMi(a,b)*1.3), routed:false}; // straight-line + road factor fallback
+  }
+}
+function nearestPlace(pt, maxMi=0.12){
+  let best=null, bd=maxMi;
+  for(const p of S.places){
+    if(p.lat==null) continue;
+    const d = haversineMi(pt, p);
+    if(d<bd){ bd=d; best=p; }
+  }
+  return best;
+}
+
+// ---------- legs model ----------
+// A trip: {id, date, startedAt, endedAt, manual, stops:[{id,time,lat,lon,name,odo,gpsMi,routed,note}]}
+// Legs derive from consecutive stops. Odometer chains forward; missing readings are
+// estimated from GPS road distance and flagged.
+function buildLegs(trip){
+  const st = trip.stops, legs=[];
+  if(st.length<2) return legs;
+  let lastOdo = (st[0].odo!=null) ? st[0].odo : null;
+  for(let i=1;i<st.length;i++){
+    const s=st[i], gps = s.gpsMi!=null ? s.gpsMi : null;
+    let begin=lastOdo, end=null, miles=null, est=false;
+    if(s.odo!=null && begin!=null){
+      end = s.odo; miles = round1(end-begin);
+      if(miles<0){ miles=null; end=null; } // bad entry guard: fall through to estimate
+    }
+    if(end==null){
+      if(begin!=null && gps!=null){ end=round1(begin+gps); miles=gps; est=true; }
+      else if(gps!=null){ miles=gps; est=true; }
+      else { miles=0; est=true; }
+      if(s.odo!=null && begin==null){ end=s.odo; }
+    }
+    legs.push({date:trip.date, from:st[i-1].name||'—', to:s.name||'—', note:s.note||'',
+               begin, end, miles, est, routed:s.routed!==false});
+    lastOdo = end;
+  }
+  return legs;
+}
+function tripMiles(trip){ return round1(buildLegs(trip).reduce((a,l)=>a+(l.miles||0),0)); }
+function monthLegs(month){ // month 'YYYY-MM'
+  const trips = S.trips.filter(t=>monthOf(t.date)===month)
+    .sort((a,b)=> a.date===b.date ? (a.startedAt||0)-(b.startedAt||0) : (a.date<b.date?-1:1));
+  const legs=[];
+  for(const t of trips) legs.push(...buildLegs(t));
+  return legs;
+}
+
+// ---------- views ----------
+let VIEW='trip';
+function showView(v){
+  VIEW=v;
+  for(const x of ['trip','log','report','settings']){
+    document.getElementById('view-'+x).style.display = x===v?'':'none';
+    document.getElementById('nav-'+x).classList.toggle('on', x===v);
+  }
+  render();
+  window.scrollTo(0,0);
+}
+function render(){
+  if(VIEW==='trip') renderTrip();
+  if(VIEW==='log') renderLog();
+  if(VIEW==='report') renderReport();
+  if(VIEW==='settings') renderSettings();
+}
+
+// ----- Trip view -----
+function renderTrip(){
+  const el = document.getElementById('view-trip');
+  const a = S.active;
+  if(!a){
+    const mtd = round1(monthLegs(monthOf(todayStr())).reduce((x,l)=>x+(l.miles||0),0));
+    el.innerHTML = `
+      <button class="bigbtn" onclick="startTrip()">Start Trip</button>
+      <div class="hint" style="text-align:center;margin-top:8px">Grabs your GPS location and asks for the odometer.</div>
+      <div class="card" style="margin-top:14px">
+        <h2>This month</h2>
+        <div class="statgrid">
+          <div class="stat"><div class="v">${mtd.toFixed(1)}</div><div class="k">miles logged</div></div>
+          <div class="stat"><div class="v">$${(mtd*S.settings.rate).toFixed(2)}</div><div class="k">reimbursement @ ${S.settings.rate}/mi</div></div>
+        </div>
+      </div>
+      ${S.settings.name?'':'<div class="card"><h2>First time here?</h2><div class="hint">Set your name, employee # and school under <b>Settings</b> — they go on the monthly form. Then just hit Start Trip when you leave for a site visit.</div></div>'}`;
+    return;
+  }
+  const legs = buildLegs(a);
+  const total = round1(legs.reduce((x,l)=>x+(l.miles||0),0));
+  el.innerHTML = `
+    <div class="card">
+      <div class="triphead"><div class="d">Trip in progress</div><div class="meta" style="color:var(--muted);font-size:12.5px">started ${fmtTime(a.startedAt)}</div></div>
+      <ul class="stoplist">
+        ${a.stops.map((s,i)=>`<li><span class="dot ${i===0?'first':''}"></span>
+           <span style="flex:1">${esc(s.name||'(unnamed)')}
+             <div class="meta">${fmtTime(s.time)}${s.odo!=null?' · odo '+s.odo.toLocaleString():''}${s.lat==null?' · manual':''}</div>
+           </span>
+           <button class="linklike" onclick="editStop('active',${i})">edit</button></li>`).join('')}
+      </ul>
+      ${legs.length?`<div class="total"><span>So far</span><span>${total.toFixed(1)} mi</span></div>`:''}
+    </div>
+    <button class="bigbtn" onclick="addStop(false)">Arrived at Stop</button>
+    <div style="height:10px"></div>
+    <button class="bigbtn red" onclick="addStop(true)">End Trip</button>
+    <div style="text-align:center;margin-top:8px">
+      <button class="linklike danger" onclick="cancelTrip()">Cancel this trip</button>
+    </div>`;
+}
+
+async function startTrip(){
+  openSheet(`<h3>Starting trip…</h3><div class="gpsstate"><div class="spinner"></div>Getting GPS fix…</div>`);
+  let pt=null, geo={short:'',full:''};
+  try{ pt = await getGPS(); }catch(e){ /* allow manual */ }
+  if(pt){ geo = await reverseGeocode(pt); }
+  const near = pt ? nearestPlace(pt) : null;
+  const suggested = near ? near.name : (geo.short || '');
+  const odoPre = S.lastOdo!=null ? S.lastOdo : '';
+  stopForm({
+    title:'Start Trip', btn:'Start', isStart:true, pt, geoShort:geo.short, suggested,
+    odoPre, odoLabel:'Beginning odometer',
+    onSave:(name, odo, note, remember)=>{
+      const trip = { id:uid(), date:todayStr(), startedAt:Date.now(), endedAt:null, manual:false,
+        stops:[{id:uid(), time:Date.now(), lat:pt?pt.lat:null, lon:pt?pt.lon:null, name, odo, gpsMi:null, note}] };
+      if(remember && pt) addPlace(name, pt);
+      S.active = trip; if(odo!=null) S.lastOdo=odo;
+      save(); closeSheet(); render();
+    }
+  });
+}
+
+async function addStop(isFinal){
+  const a=S.active; if(!a) return;
+  openSheet(`<h3>${isFinal?'Ending trip…':'Adding stop…'}</h3><div class="gpsstate"><div class="spinner"></div>Getting GPS fix…</div>`);
+  let pt=null, geo={short:'',full:''}, gpsLeg=null;
+  try{ pt = await getGPS(); }catch(e){}
+  const prev = a.stops[a.stops.length-1];
+  if(pt){
+    geo = await reverseGeocode(pt);
+    if(prev.lat!=null) gpsLeg = await routeMiles({lat:prev.lat,lon:prev.lon}, pt);
+  }
+  const near = pt ? nearestPlace(pt) : null;
+  const suggested = near ? near.name : (geo.short||'');
+  const lastKnown = lastKnownOdo(a);
+  const odoSuggest = (lastKnown!=null && gpsLeg) ? round1(lastKnown + gpsLeg.mi) : null;
+  stopForm({
+    title: isFinal?'End Trip':'Arrived at Stop', btn: isFinal?'End Trip':'Add Stop',
+    pt, geoShort:geo.short, suggested,
+    odoPre:'', odoLabel:(isFinal?'Ending odometer':'Odometer at this stop (optional)'),
+    odoPlaceholder: odoSuggest!=null ? ('GPS suggests ~'+odoSuggest) : '',
+    gpsLegTxt: gpsLeg ? (gpsLeg.mi.toFixed(1)+' mi from last stop'+(gpsLeg.routed?'':' (straight-line est.)')) : null,
+    onSave:(name, odo, note, remember)=>{
+      a.stops.push({id:uid(), time:Date.now(), lat:pt?pt.lat:null, lon:pt?pt.lon:null,
+        name, odo, gpsMi: gpsLeg?gpsLeg.mi:null, routed: gpsLeg?gpsLeg.routed:true, note});
+      if(remember && pt) addPlace(name, pt);
+      if(odo!=null) S.lastOdo=odo;
+      if(isFinal){
+        a.endedAt=Date.now();
+        S.trips.push(a); S.active=null;
+        syncTrip(a);
+        toast('Trip saved — '+tripMiles(a).toFixed(1)+' mi');
+      }
+      save(); closeSheet(); render();
+    }
+  });
+}
+function lastKnownOdo(trip){
+  for(let i=trip.stops.length-1;i>=0;i--){
+    if(trip.stops[i].odo!=null) return trip.stops[i].odo;
+    if(trip.stops[i].gpsMi!=null && i>0){ /* keep walking back */ }
+  }
+  // walk forward estimate: start odo + gps legs
+  const st=trip.stops;
+  if(st[0] && st[0].odo!=null){
+    let o=st[0].odo;
+    for(let i=1;i<st.length;i++){ if(st[i].odo!=null) o=st[i].odo; else if(st[i].gpsMi!=null) o=round1(o+st[i].gpsMi); }
+    return o;
+  }
+  return S.lastOdo;
+}
+function cancelTrip(){
+  if(confirm('Discard this trip? Its stops will be lost.')){ S.active=null; save(); render(); }
+}
+
+// Stop form bottom-sheet (shared by start/stop/end/edit)
+function stopForm(opt){
+  const sugs=[];
+  if(opt.suggested) sugs.push(opt.suggested);
+  for(const p of S.places){ if(!sugs.includes(p.name)) sugs.push(p.name); }
+  openSheet(`
+    <h3>${esc(opt.title)}</h3>
+    ${opt.pt?`<div class="hint">GPS locked (±${Math.round(opt.pt.acc)} m)${opt.geoShort?' — near '+esc(opt.geoShort):''}</div>`
+            :`<div class="hint" style="color:var(--warn)">No GPS fix — enter the location by hand.</div>`}
+    ${opt.gpsLegTxt?`<div class="hint"><b>${esc(opt.gpsLegTxt)}</b></div>`:''}
+    <label>Location name</label>
+    <input type="text" id="sfName" value="${esc(opt.suggested||'')}" placeholder="e.g. Chick-fil-A Norman Dr">
+    <div class="sug">${sugs.slice(0,8).map(s=>`<button onclick="document.getElementById('sfName').value=${JSON.stringify(s).replace(/"/g,'&quot;')}">${esc(s)}</button>`).join('')}</div>
+    <label>${esc(opt.odoLabel)}</label>
+    <input type="number" inputmode="decimal" step="0.1" id="sfOdo" value="${opt.odoPre!==''&&opt.odoPre!=null?opt.odoPre:''}" placeholder="${esc(opt.odoPlaceholder||'')}">
+    <label>Note (optional)</label>
+    <input type="text" id="sfNote" placeholder="e.g. site visit — J. Smith">
+    <div class="checkline"><input type="checkbox" id="sfRemember"><span>Remember this place for one-tap next time</span></div>
+    <div class="btnrow">
+      <button class="btn gray" onclick="closeSheet()">Cancel</button>
+      <button class="btn green" id="sfSave">${esc(opt.btn)}</button>
+    </div>`);
+  document.getElementById('sfSave').onclick=()=>{
+    const name=document.getElementById('sfName').value.trim();
+    if(!name){ toast('Give this stop a name'); return; }
+    const oraw=document.getElementById('sfOdo').value.trim();
+    const odo = oraw==='' ? null : parseFloat(oraw);
+    if(oraw!=='' && !(odo>=0)){ toast('Odometer must be a number'); return; }
+    const note=document.getElementById('sfNote').value.trim();
+    const rem=document.getElementById('sfRemember').checked;
+    opt.onSave(name, odo, note, rem);
+  };
+}
+
+function addPlace(name, pt){
+  if(!S.places.find(p=>p.name.toLowerCase()===name.toLowerCase()))
+    S.places.push({id:uid(), name, lat:pt?pt.lat:null, lon:pt?pt.lon:null});
+}
+
+// edit a stop of active trip or saved trip
+function editStop(tripId, idx){
+  const trip = tripId==='active' ? S.active : S.trips.find(t=>t.id===tripId);
+  if(!trip) return;
+  const s=trip.stops[idx];
+  openSheet(`
+    <h3>Edit stop</h3>
+    <label>Location name</label><input type="text" id="esName" value="${esc(s.name)}">
+    <label>Odometer (blank = estimate from GPS)</label>
+    <input type="number" inputmode="decimal" step="0.1" id="esOdo" value="${s.odo!=null?s.odo:''}">
+    <label>Note</label><input type="text" id="esNote" value="${esc(s.note||'')}">
+    ${idx>0?`<label>Distance from previous stop (mi) — used when odometer is blank</label>
+    <input type="number" inputmode="decimal" step="0.1" id="esGps" value="${s.gpsMi!=null?s.gpsMi:''}">`:''}
+    <div class="btnrow">
+      <button class="btn gray" onclick="closeSheet()">Cancel</button>
+      ${trip.stops.length>2||tripId==='active'?`<button class="btn" style="background:#b91c1c" onclick="delStop('${tripId}',${idx})">Delete</button>`:''}
+      <button class="btn green" id="esSave">Save</button>
+    </div>`);
+  document.getElementById('esSave').onclick=()=>{
+    s.name=document.getElementById('esName').value.trim()||s.name;
+    const o=document.getElementById('esOdo').value.trim(); s.odo = o===''?null:parseFloat(o);
+    s.note=document.getElementById('esNote').value.trim();
+    const g=document.getElementById('esGps'); if(g){ const gv=g.value.trim(); s.gpsMi = gv===''?null:parseFloat(gv); }
+    save(); closeSheet(); render();
+  };
+}
+function delStop(tripId, idx){
+  const trip = tripId==='active' ? S.active : S.trips.find(t=>t.id===tripId);
+  if(!trip) return;
+  if(trip.stops.length<=2 && tripId!=='active'){ toast('A trip needs at least 2 stops'); return; }
+  trip.stops.splice(idx,1);
+  save(); closeSheet(); render();
+}
+
+// ----- Log view -----
+let LOG_MONTH = monthOf(todayStr());
+function renderLog(){
+  const el=document.getElementById('view-log');
+  const trips = S.trips.filter(t=>monthOf(t.date)===LOG_MONTH)
+    .sort((a,b)=> a.date===b.date ? (b.startedAt||0)-(a.startedAt||0) : (a.date<b.date?1:-1));
+  el.innerHTML = `
+    <div class="card">
+      <div class="rowflex">
+        <div><label>Month</label><input type="month" id="logMonth" value="${LOG_MONTH}" onchange="LOG_MONTH=this.value;renderLog()"></div>
+        <div style="flex:0 0 auto;align-self:flex-end"><button class="btn" onclick="manualTrip()">+ Manual trip</button></div>
+      </div>
+    </div>
+    ${trips.length? trips.map(t=>{
+      const legs=buildLegs(t);
+      return `<div class="card">
+        <div class="triphead">
+          <div class="d">${fmtDate(t.date)} ${t.manual?'<span class="pill man">manual</span>':''}</div>
+          <div><b>${tripMiles(t).toFixed(1)} mi</b></div>
+        </div>
+        ${legs.map((l,i)=>`<div class="legrow">
+            <span>${esc(l.from)} &rarr; ${esc(l.to)}${l.note?` <span class="meta" style="color:var(--muted)">· ${esc(l.note)}</span>`:''}
+              ${l.est?'<span class="pill est">est. odometer</span>':''}</span>
+            <span class="mi">${l.miles!=null?l.miles.toFixed(1):'—'}</span>
+          </div>`).join('')}
+        <div class="btnrow">
+          <button class="btn gray small" onclick="editTrip('${t.id}')">Edit</button>
+          <button class="btn gray small danger" onclick="delTrip('${t.id}')">Delete</button>
+        </div>
+      </div>`;
+    }).join('') : `<div class="empty">No trips in ${LOG_MONTH} yet.<br>Hit <b>Start Trip</b> when you head out.</div>`}`;
+}
+function editTrip(id){
+  const t=S.trips.find(x=>x.id===id); if(!t) return;
+  openSheet(`
+    <h3>Edit trip — ${fmtDate(t.date)}</h3>
+    <label>Date</label><input type="date" id="etDate" value="${t.date}">
+    <ul class="stoplist">
+      ${t.stops.map((s,i)=>`<li><span class="dot ${i===0?'first':''}"></span>
+        <span style="flex:1">${esc(s.name)}<div class="meta">${s.odo!=null?'odo '+s.odo:'odo —'}${s.gpsMi!=null?' · '+s.gpsMi+' mi leg':''}</div></span>
+        <button class="linklike" onclick="closeSheet();editStop('${t.id}',${i})">edit</button></li>`).join('')}
+    </ul>
+    <div class="btnrow">
+      <button class="btn gray" onclick="closeSheet()">Close</button>
+      <button class="btn green" id="etSave">Save</button>
+    </div>`);
+  document.getElementById('etSave').onclick=()=>{
+    const d=document.getElementById('etDate').value;
+    if(d) t.date=d;
+    save(); closeSheet(); render();
+  };
+}
+function delTrip(id){
+  if(!confirm('Delete this trip?')) return;
+  S.trips = S.trips.filter(t=>t.id!==id);
+  save(); render();
+}
+function manualTrip(){
+  openSheet(`
+    <h3>Add manual trip</h3>
+    <div class="hint">For a trip you forgot to track. Add stops in order; odometer readings are optional but preferred.</div>
+    <label>Date</label><input type="date" id="mtDate" value="${todayStr()}">
+    <div id="mtStops"></div>
+    <button class="linklike" onclick="mtAddRow()">+ add another stop</button>
+    <div class="btnrow">
+      <button class="btn gray" onclick="closeSheet()">Cancel</button>
+      <button class="btn green" onclick="mtSave()">Save trip</button>
+    </div>`);
+  window._mtRows=0; mtAddRow(); mtAddRow();
+}
+function mtAddRow(){
+  const i=window._mtRows++;
+  const div=document.createElement('div');
+  div.innerHTML=`<div class="rowflex" style="margin-top:8px">
+    <div style="flex:2"><input type="text" id="mtN${i}" placeholder="${i===0?'Start location':'Stop '+i}"></div>
+    <div><input type="number" inputmode="decimal" step="0.1" id="mtO${i}" placeholder="odometer"></div>
+    <div style="flex:0.9"><input type="number" inputmode="decimal" step="0.1" id="mtM${i}" placeholder="${i===0?'—':'miles'}" ${i===0?'disabled':''}></div>
+  </div>`;
+  document.getElementById('mtStops').appendChild(div);
+}
+function mtSave(){
+  const date=document.getElementById('mtDate').value || todayStr();
+  const stops=[];
+  for(let i=0;i<window._mtRows;i++){
+    const n=document.getElementById('mtN'+i), o=document.getElementById('mtO'+i), m=document.getElementById('mtM'+i);
+    if(!n || !n.value.trim()) continue;
+    stops.push({id:uid(), time:Date.now(), lat:null, lon:null, name:n.value.trim(),
+      odo:o.value.trim()===''?null:parseFloat(o.value),
+      gpsMi:(m&&!m.disabled&&m.value.trim()!=='')?parseFloat(m.value):null, routed:true, note:''});
+  }
+  if(stops.length<2){ toast('Need at least a start and one stop'); return; }
+  const t={id:uid(), date, startedAt:Date.parse(date+'T12:00:00'), endedAt:null, manual:true, stops};
+  S.trips.push(t); syncTrip(t); save(); closeSheet(); render();
+  toast('Manual trip added');
+}
+
+// ----- Report view -----
+let REP_MONTH = monthOf(todayStr());
+function renderReport(){
+  const el=document.getElementById('view-report');
+  const legs=monthLegs(REP_MONTH);
+  const total=round1(legs.reduce((a,l)=>a+(l.miles||0),0));
+  const est=legs.filter(l=>l.est).length;
+  el.innerHTML=`
+    <div class="card">
+      <h2>Monthly report</h2>
+      <label>Month</label><input type="month" id="repMonth" value="${REP_MONTH}" onchange="REP_MONTH=this.value;renderReport()">
+      <div class="statgrid">
+        <div class="stat"><div class="v">${legs.length}</div><div class="k">legs (form rows)</div></div>
+        <div class="stat"><div class="v">${total.toFixed(1)}</div><div class="k">total miles</div></div>
+        <div class="stat"><div class="v">$${(total*S.settings.rate).toFixed(2)}</div><div class="k">reimbursement @ ${S.settings.rate}/mi</div></div>
+        <div class="stat"><div class="v">${est}</div><div class="k">legs w/ estimated odometer</div></div>
+      </div>
+      ${est?`<div class="hint" style="color:var(--warn);margin-top:8px">Estimated legs use GPS road distance where you skipped an odometer reading. Fix them in the Log if you want exact readings on the form.</div>`:''}
+      ${legs.length>51?`<div class="hint" style="color:#b91c1c">More than 51 legs — the form only has 3 pages (51 rows). Split the month or combine short legs.</div>`:''}
+      <div class="btnrow">
+        <button class="btn green" ${legs.length&&legs.length<=51?'':'disabled'} onclick="downloadReport()">Download official form (.xlsx)</button>
+      </div>
+      <div class="btnrow">
+        <button class="btn gray" ${legs.length?'':'disabled'} onclick="downloadCSV()">Download CSV (raw data)</button>
+      </div>
+      <div class="hint">The Excel file is the Lowndes “Local Travel Only” form with Beginning/Ending Odometer columns, ready to print and sign. ${!S.settings.name?'<b>Add your name in Settings first.</b>':''}</div>
+    </div>
+    ${legs.length?`<div class="card"><h2>Rows that will appear on the form</h2>
+      ${legs.map(l=>`<div class="legrow"><span>${l.date.slice(5)} · ${esc(l.from)} &rarr; ${esc(l.to)}</span><span class="mi">${l.miles!=null?l.miles.toFixed(1):'—'}</span></div>`).join('')}
+    </div>`:''}`;
+}
+function reportFileName(ext){
+  const last=(S.settings.name||'report').trim().split(/\s+/).pop();
+  return `Local_Travel_${REP_MONTH}_${last}.${ext}`;
+}
+function downloadBlob(bytes, name, mime){
+  const blob=new Blob([bytes],{type:mime});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob); a.download=name;
+  document.body.appendChild(a); a.click();
+  setTimeout(()=>{URL.revokeObjectURL(a.href); a.remove();},4000);
+}
+function downloadReport(){
+  try{
+    const legs=monthLegs(REP_MONTH);
+    const bytes=buildXlsx(legs, S.settings, REP_MONTH);
+    downloadBlob(bytes, reportFileName('xlsx'),
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    toast('Form generated — check your downloads / share sheet');
+  }catch(e){ toast('Report error: '+e.message); }
+}
+function downloadCSV(){
+  const legs=monthLegs(REP_MONTH);
+  const rows=[['Date','From','To','Note','Begin odometer','End odometer','Miles','Odometer estimated?']];
+  for(const l of legs) rows.push([l.date,l.from,l.to,l.note,l.begin??'',l.end??'',l.miles??'',l.est?'yes':'']);
+  const csv=rows.map(r=>r.map(x=>{x=String(x);return /[",\n]/.test(x)?'"'+x.replace(/"/g,'""')+'"':x;}).join(',')).join('\r\n');
+  downloadBlob(new TextEncoder().encode(csv), reportFileName('csv'), 'text/csv');
+}
+
+// ----- Settings view -----
+function renderSettings(){
+  const el=document.getElementById('view-settings');
+  const st=S.settings;
+  el.innerHTML=`
+    <div class="card">
+      <h2>Your info (goes on the form)</h2>
+      <label>Name</label><input type="text" id="setName" value="${esc(st.name)}">
+      <label>Employee #</label><input type="text" id="setEmp" value="${esc(st.empId)}">
+      <label>Location/School</label><input type="text" id="setSchool" value="${esc(st.school)}">
+      <label>Reimbursement rate ($/mile)</label><input type="number" step="0.001" inputmode="decimal" id="setRate" value="${st.rate}">
+      <div class="btnrow"><button class="btn green" onclick="saveSettings()">Save</button></div>
+    </div>
+    <div class="card">
+      <h2>Saved places (${S.places.length})</h2>
+      ${S.places.length?S.places.map((p,i)=>`<div class="placerow"><span>${esc(p.name)}${p.lat==null?' <span class="pill man">no GPS</span>':''}</span>
+        <button class="linklike danger" onclick="S.places.splice(${i},1);save();renderSettings()">remove</button></div>`).join('')
+      :'<div class="hint">Check “Remember this place” when naming a stop and it shows up here for one-tap use — and auto-fills when GPS sees you’re there.</div>'}
+    </div>
+    <div class="card">
+      <h2>Backup</h2>
+      <div class="hint">Data lives on this phone. Back it up now and then (it also travels in the JSON if you ever switch phones).</div>
+      <div class="btnrow">
+        <button class="btn gray" onclick="exportJSON()">Export backup</button>
+        <button class="btn gray" onclick="document.getElementById('impFile').click()">Import backup</button>
+      </div>
+      <input type="file" id="impFile" accept=".json" style="display:none" onchange="importJSON(this)">
+    </div>
+    <div class="card">
+      <h2>Google Sheet sync (optional)</h2>
+      <div class="hint">Paste the Apps Script web-app URL from the setup guide and every finished trip also lands in a Google Sheet in your school Drive.</div>
+      <label>Sync URL</label><input type="url" id="setSync" value="${esc(st.syncUrl)}" placeholder="https://script.google.com/macros/s/…/exec">
+      <div class="btnrow"><button class="btn gray" onclick="saveSettings()">Save</button>
+      <button class="btn gray" onclick="resyncAll()">Re-send all trips</button></div>
+    </div>
+    <div class="card">
+      <div class="btnrow"><button class="btn" style="background:#b91c1c" onclick="wipe()">Erase all data</button></div>
+    </div>
+    <div class="hint" style="text-align:center">WBL Mileage · LHS · v1.0</div>`;
+}
+function saveSettings(){
+  const st=S.settings;
+  st.name=document.getElementById('setName').value.trim();
+  st.empId=document.getElementById('setEmp').value.trim();
+  st.school=document.getElementById('setSchool').value.trim();
+  st.rate=parseFloat(document.getElementById('setRate').value)||0.725;
+  const sy=document.getElementById('setSync'); if(sy) st.syncUrl=sy.value.trim();
+  save(); toast('Saved');
+}
+function exportJSON(){
+  downloadBlob(new TextEncoder().encode(JSON.stringify(S,null,1)),
+    'wbl_mileage_backup_'+todayStr()+'.json','application/json');
+}
+function importJSON(inp){
+  const f=inp.files[0]; if(!f) return;
+  const r=new FileReader();
+  r.onload=()=>{ try{
+      const j=JSON.parse(r.result);
+      if(!j.trips||!j.settings) throw new Error('not a WBL mileage backup');
+      S=j; save(); render(); toast('Backup restored — '+S.trips.length+' trips');
+    }catch(e){ toast('Import failed: '+e.message); } };
+  r.readAsText(f);
+}
+function wipe(){
+  if(confirm('Erase ALL trips, places and settings from this phone?') && confirm('Really erase everything?')){
+    localStorage.removeItem(LS_KEY); S=load(); render();
+  }
+}
+
+// ----- Google Sheet sync (optional, fire-and-forget) -----
+function syncTrip(trip){
+  const url=S.settings.syncUrl; if(!url) return;
+  const legs=buildLegs(trip);
+  try{
+    fetch(url,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},
+      body:JSON.stringify({kind:'wbl-mileage-trip',trip,legs})});
+  }catch(e){}
+}
+function resyncAll(){
+  if(!S.settings.syncUrl){ toast('Set a sync URL first'); return; }
+  for(const t of S.trips) syncTrip(t);
+  toast('Re-sent '+S.trips.length+' trips');
+}
+
+// ---------- bottom sheet ----------
+function openSheet(html){
+  document.getElementById('sheet').innerHTML=html;
+  document.getElementById('sheetMask').classList.add('open');
+  requestAnimationFrame(()=>document.getElementById('sheet').classList.add('open'));
+}
+function closeSheet(){
+  document.getElementById('sheet').classList.remove('open');
+  document.getElementById('sheetMask').classList.remove('open');
+}
+
+/* ============================================================
+   REPORT ENGINE — fills the official Lowndes Local Travel form
+   (template embedded as raw xlsx XML parts; zip written by hand,
+   entries stored uncompressed — no libraries needed)
+   ============================================================ */
+//__TPL_START__
+const TPL = {"xl/_rels/workbook.xml.rels":"<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\"><Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/theme\" Target=\"theme/theme1.xml\"/><Relationship Id=\"rId2\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles\" Target=\"styles.xml\"/><Relationship Id=\"rId3\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet\" Target=\"worksheets/sheet1.xml\"/><Relationship Id=\"rId4\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet\" Target=\"worksheets/sheet2.xml\"/><Relationship Id=\"rId5\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet\" Target=\"worksheets/sheet3.xml\"/><Relationship Id=\"rId6\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/sharedStrings\" Target=\"sharedStrings.xml\"/>\n<\/Relationships>","xl/workbook.xml":"<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<workbook xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\"><fileVersion appName=\"Calc\"/><workbookPr backupFile=\"false\" showObjects=\"all\" date1904=\"false\"/><workbookProtection/><bookViews><workbookView showHorizontalScroll=\"true\" showVerticalScroll=\"true\" showSheetTabs=\"true\" xWindow=\"0\" yWindow=\"0\" windowWidth=\"16384\" windowHeight=\"8192\" tabRatio=\"500\" firstSheet=\"0\" activeTab=\"0\"/><\/bookViews><sheets><sheet name=\"Travel\" sheetId=\"1\" state=\"visible\" r:id=\"rId3\"/><sheet name=\"Travel (2)\" sheetId=\"2\" state=\"visible\" r:id=\"rId4\"/><sheet name=\"Travel (3)\" sheetId=\"3\" state=\"visible\" r:id=\"rId5\"/><\/sheets><definedNames><definedName function=\"false\" hidden=\"false\" localSheetId=\"0\" name=\"_xlnm.Print_Area\" vbProcedure=\"false\">Travel!$A$1:$G$39<\/definedName><definedName function=\"false\" hidden=\"false\" localSheetId=\"1\" name=\"_xlnm.Print_Area\" vbProcedure=\"false\">&apos;Travel (2)&apos;!$A$1:$G$39<\/definedName><definedName function=\"false\" hidden=\"false\" localSheetId=\"2\" name=\"_xlnm.Print_Area\" vbProcedure=\"false\">&apos;Travel (3)&apos;!$A$1:$G$39<\/definedName><\/definedNames><calcPr iterateCount=\"100\" refMode=\"A1\" iterate=\"false\" iterateDelta=\"0.0001\"/><extLst><ext xmlns:loext=\"http://schemas.libreoffice.org/\" uri=\"{7626C862-2A13-11E5-B345-FEFF819CDC9F}\"><loext:extCalcPr stringRefSyntax=\"ExcelA1\"/><\/ext><\/extLst><\/workbook>","xl/theme/theme1.xml":"<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<a:theme xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\" name=\"Office Theme\"><a:themeElements><a:clrScheme name=\"Office\"><a:dk1><a:srgbClr val=\"000000\"/><\/a:dk1><a:lt1><a:srgbClr val=\"ffffff\"/><\/a:lt1><a:dk2><a:srgbClr val=\"1f497d\"/><\/a:dk2><a:lt2><a:srgbClr val=\"eeece1\"/><\/a:lt2><a:accent1><a:srgbClr val=\"4f81bd\"/><\/a:accent1><a:accent2><a:srgbClr val=\"c0504d\"/><\/a:accent2><a:accent3><a:srgbClr val=\"9bbb59\"/><\/a:accent3><a:accent4><a:srgbClr val=\"8064a2\"/><\/a:accent4><a:accent5><a:srgbClr val=\"4bacc6\"/><\/a:accent5><a:accent6><a:srgbClr val=\"f79646\"/><\/a:accent6><a:hlink><a:srgbClr val=\"0000ff\"/><\/a:hlink><a:folHlink><a:srgbClr val=\"800080\"/><\/a:folHlink><\/a:clrScheme><a:fontScheme name=\"Office\"><a:majorFont><a:latin typeface=\"Cambria\" pitchFamily=\"0\" charset=\"1\"/><a:ea typeface=\"\"/><a:cs typeface=\"\"/><\/a:majorFont><a:minorFont><a:latin typeface=\"Calibri\" pitchFamily=\"0\" charset=\"1\"/><a:ea typeface=\"\"/><a:cs typeface=\"\"/><\/a:minorFont><\/a:fontScheme><a:fmtScheme><a:fillStyleLst><a:solidFill><a:schemeClr val=\"phClr\"><\/a:schemeClr><\/a:solidFill><a:gradFill><a:gsLst><a:gs pos=\"0\"><a:schemeClr val=\"phClr\"><a:tint val=\"50000\"/><\/a:schemeClr><\/a:gs><a:gs pos=\"35000\"><a:schemeClr val=\"phClr\"><a:tint val=\"37000\"/><\/a:schemeClr><\/a:gs><a:gs pos=\"100000\"><a:schemeClr val=\"phClr\"><a:tint val=\"15000\"/><\/a:schemeClr><\/a:gs><\/a:gsLst><a:lin ang=\"16200000\" scaled=\"1\"/><a:tileRect l=\"0\" t=\"0\" r=\"0\" b=\"0\"/><\/a:gradFill><a:gradFill><a:gsLst><a:gs pos=\"0\"><a:schemeClr val=\"phClr\"><a:shade val=\"51000\"/><\/a:schemeClr><\/a:gs><a:gs pos=\"80000\"><a:schemeClr val=\"phClr\"><a:shade val=\"93000\"/><\/a:schemeClr><\/a:gs><a:gs pos=\"100000\"><a:schemeClr val=\"phClr\"><a:shade val=\"94000\"/><\/a:schemeClr><\/a:gs><\/a:gsLst><a:lin ang=\"16200000\" scaled=\"0\"/><a:tileRect l=\"0\" t=\"0\" r=\"0\" b=\"0\"/><\/a:gradFill><\/a:fillStyleLst><a:lnStyleLst><a:ln w=\"9525\" cap=\"flat\" cmpd=\"sng\" algn=\"ctr\"><a:prstDash val=\"solid\"/><\/a:ln><a:ln w=\"25400\" cap=\"flat\" cmpd=\"sng\" algn=\"ctr\"><a:prstDash val=\"solid\"/><\/a:ln><a:ln w=\"38100\" cap=\"flat\" cmpd=\"sng\" algn=\"ctr\"><a:prstDash val=\"solid\"/><\/a:ln><\/a:lnStyleLst><a:effectStyleLst><a:effectStyle><a:effectLst/><\/a:effectStyle><a:effectStyle><a:effectLst/><\/a:effectStyle><a:effectStyle><a:effectLst/><\/a:effectStyle><\/a:effectStyleLst><a:bgFillStyleLst><a:solidFill><a:schemeClr val=\"phClr\"><\/a:schemeClr><\/a:solidFill><a:gradFill><a:gsLst><a:gs pos=\"0\"><a:schemeClr val=\"phClr\"><a:tint val=\"40000\"/><\/a:schemeClr><\/a:gs><a:gs pos=\"40000\"><a:schemeClr val=\"phClr\"><a:tint val=\"45000\"/><a:shade val=\"99000\"/><\/a:schemeClr><\/a:gs><a:gs pos=\"100000\"><a:schemeClr val=\"phClr\"><a:shade val=\"20000\"/><\/a:schemeClr><\/a:gs><\/a:gsLst><a:path path=\"circle\"><a:fillToRect l=\"50000\" t=\"-80000\" r=\"50000\" b=\"180000\"/><\/a:path><a:tileRect l=\"0\" t=\"0\" r=\"0\" b=\"0\"/><\/a:gradFill><a:gradFill><a:gsLst><a:gs pos=\"0\"><a:schemeClr val=\"phClr\"><a:tint val=\"80000\"/><\/a:schemeClr><\/a:gs><a:gs pos=\"100000\"><a:schemeClr val=\"phClr\"><a:shade val=\"30000\"/><\/a:schemeClr><\/a:gs><\/a:gsLst><a:path path=\"circle\"><a:fillToRect l=\"50000\" t=\"50000\" r=\"50000\" b=\"50000\"/><\/a:path><a:tileRect l=\"0\" t=\"0\" r=\"0\" b=\"0\"/><\/a:gradFill><\/a:bgFillStyleLst><\/a:fmtScheme><\/a:themeElements><\/a:theme>","xl/styles.xml":"<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<styleSheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><numFmts count=\"5\"><numFmt numFmtId=\"164\" formatCode=\"General\"/><numFmt numFmtId=\"165\" formatCode=\"@\"/><numFmt numFmtId=\"166\" formatCode=\"m/d/yyyy\"/><numFmt numFmtId=\"167\" formatCode=\"#,##0.0\"/><numFmt numFmtId=\"168\" formatCode=\"\\$#,##0.00;[RED]\\$#,##0.00\"/><\/numFmts><fonts count=\"15\"><font><sz val=\"11\"/><color theme=\"1\"/><name val=\"Calibri\"/><family val=\"2\"/><charset val=\"1\"/><\/font><font><sz val=\"10\"/><name val=\"Arial\"/><family val=\"0\"/><\/font><font><sz val=\"10\"/><name val=\"Arial\"/><family val=\"0\"/><\/font><font><sz val=\"10\"/><name val=\"Arial\"/><family val=\"0\"/><\/font><font><sz val=\"10\"/><color theme=\"1\"/><name val=\"Arial\"/><family val=\"0\"/><charset val=\"1\"/><\/font><font><sz val=\"11\"/><color theme=\"1\"/><name val=\"Arial\"/><family val=\"0\"/><charset val=\"1\"/><\/font><font><b val=\"true\"/><sz val=\"16\"/><color theme=\"1\"/><name val=\"Arial\"/><family val=\"0\"/><charset val=\"1\"/><\/font><font><b val=\"true\"/><sz val=\"10\"/><color theme=\"1\"/><name val=\"Arial\"/><family val=\"0\"/><charset val=\"1\"/><\/font><font><b val=\"true\"/><sz val=\"14\"/><color theme=\"1\"/><name val=\"Arial\"/><family val=\"0\"/><charset val=\"1\"/><\/font><font><b val=\"true\"/><sz val=\"11\"/><name val=\"Arial\"/><family val=\"0\"/><charset val=\"1\"/><\/font><font><sz val=\"10\"/><name val=\"Arial\"/><family val=\"0\"/><charset val=\"1\"/><\/font><font><b val=\"true\"/><sz val=\"13\"/><color theme=\"1\"/><name val=\"Arial\"/><family val=\"0\"/><charset val=\"1\"/><\/font><font><b val=\"true\"/><sz val=\"18\"/><color theme=\"1\"/><name val=\"Arial\"/><family val=\"0\"/><charset val=\"1\"/><\/font><font><sz val=\"9\"/><color theme=\"1\"/><name val=\"Arial\"/><family val=\"0\"/><charset val=\"1\"/><\/font><font><b val=\"true\"/><sz val=\"12\"/><color theme=\"1\"/><name val=\"Arial\"/><family val=\"0\"/><charset val=\"1\"/><\/font><\/fonts><fills count=\"2\"><fill><patternFill patternType=\"none\"/><\/fill><fill><patternFill patternType=\"gray125\"/><\/fill><\/fills><borders count=\"11\"><border diagonalUp=\"false\" diagonalDown=\"false\"><left/><right/><top/><bottom/><diagonal/><\/border><border diagonalUp=\"false\" diagonalDown=\"false\"><left style=\"thin\"/><right/><top style=\"thin\"/><bottom/><diagonal/><\/border><border diagonalUp=\"false\" diagonalDown=\"false\"><left/><right style=\"thin\"/><top style=\"thin\"/><bottom/><diagonal/><\/border><border diagonalUp=\"false\" diagonalDown=\"false\"><left style=\"thin\"/><right style=\"thin\"/><top/><bottom/><diagonal/><\/border><border diagonalUp=\"false\" diagonalDown=\"false\"><left style=\"thin\"/><right/><top/><bottom/><diagonal/><\/border><border diagonalUp=\"false\" diagonalDown=\"false\"><left/><right style=\"thin\"/><top/><bottom/><diagonal/><\/border><border diagonalUp=\"false\" diagonalDown=\"false\"><left style=\"thin\"/><right style=\"thin\"/><top style=\"thin\"/><bottom style=\"thin\"/><diagonal/><\/border><border diagonalUp=\"false\" diagonalDown=\"false\"><left style=\"thin\"/><right/><top style=\"thick\"/><bottom style=\"thick\"/><diagonal/><\/border><border diagonalUp=\"false\" diagonalDown=\"false\"><left style=\"thin\"/><right/><top/><bottom style=\"thin\"/><diagonal/><\/border><border diagonalUp=\"false\" diagonalDown=\"false\"><left/><right/><top/><bottom style=\"thin\"/><diagonal/><\/border><border diagonalUp=\"false\" diagonalDown=\"false\"><left/><right style=\"thin\"/><top/><bottom style=\"thin\"/><diagonal/><\/border><\/borders><cellStyleXfs count=\"20\"><xf numFmtId=\"164\" fontId=\"0\" fillId=\"0\" borderId=\"0\" applyFont=\"true\" applyBorder=\"true\" applyAlignment=\"true\" applyProtection=\"true\"><alignment horizontal=\"general\" vertical=\"bottom\" textRotation=\"0\" wrapText=\"false\" indent=\"0\" shrinkToFit=\"false\"/><protection locked=\"true\" hidden=\"false\"/><\/xf><xf numFmtId=\"0\" fontId=\"1\" fillId=\"0\" borderId=\"0\" applyFont=\"true\" applyBorder=\"false\" applyAlignment=\"false\" applyProtection=\"false\"><\/xf><xf numFmtId=\"0\" fontId=\"1\" fillId=\"0\" borderId=\"0\" applyFont=\"true\" applyBorder=\"false\" applyAlignment=\"false\" applyProtection=\"false\"><\/xf><xf numFmtId=\"0\" fontId=\"2\" fillId=\"0\" borderId=\"0\" applyFont=\"true\" applyBorder=\"false\" applyAlignment=\"false\" applyProtection=\"false\"><\/xf><xf numFmtId=\"0\" fontId=\"2\" fillId=\"0\" borderId=\"0\" applyFont=\"true\" applyBorder=\"false\" applyAlignment=\"false\" applyProtection=\"false\"><\/xf><xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\" applyFont=\"true\" applyBorder=\"false\" applyAlignment=\"false\" applyProtection=\"false\"><\/xf><xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\" applyFont=\"true\" applyBorder=\"false\" applyAlignment=\"false\" applyProtection=\"false\"><\/xf><xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\" applyFont=\"true\" applyBorder=\"false\" applyAlignment=\"false\" applyProtection=\"false\"><\/xf><xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\" applyFont=\"true\" applyBorder=\"false\" applyAlignment=\"false\" applyProtection=\"false\"><\/xf><xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\" applyFont=\"true\" applyBorder=\"false\" applyAlignment=\"false\" applyProtection=\"false\"><\/xf><xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\" applyFont=\"true\" applyBorder=\"false\" applyAlignment=\"false\" applyProtection=\"false\"><\/xf><xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\" applyFont=\"true\" applyBorder=\"false\" applyAlignment=\"false\" applyProtection=\"false\"><\/xf><xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\" applyFont=\"true\" applyBorder=\"false\" applyAlignment=\"false\" applyProtection=\"false\"><\/xf><xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\" applyFont=\"true\" applyBorder=\"false\" applyAlignment=\"false\" applyProtection=\"false\"><\/xf><xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\" applyFont=\"true\" applyBorder=\"false\" applyAlignment=\"false\" applyProtection=\"false\"><\/xf><xf numFmtId=\"43\" fontId=\"1\" fillId=\"0\" borderId=\"0\" applyFont=\"true\" applyBorder=\"false\" applyAlignment=\"false\" applyProtection=\"false\"><\/xf><xf numFmtId=\"41\" fontId=\"1\" fillId=\"0\" borderId=\"0\" applyFont=\"true\" applyBorder=\"false\" applyAlignment=\"false\" applyProtection=\"false\"><\/xf><xf numFmtId=\"44\" fontId=\"1\" fillId=\"0\" borderId=\"0\" applyFont=\"true\" applyBorder=\"false\" applyAlignment=\"false\" applyProtection=\"false\"><\/xf><xf numFmtId=\"42\" fontId=\"1\" fillId=\"0\" borderId=\"0\" applyFont=\"true\" applyBorder=\"false\" applyAlignment=\"false\" applyProtection=\"false\"><\/xf><xf numFmtId=\"9\" fontId=\"1\" fillId=\"0\" borderId=\"0\" applyFont=\"true\" applyBorder=\"false\" applyAlignment=\"false\" applyProtection=\"false\"><\/xf><\/cellStyleXfs><cellXfs count=\"45\"><xf numFmtId=\"164\" fontId=\"0\" fillId=\"0\" borderId=\"0\" xfId=\"0\" applyFont=\"false\" applyBorder=\"false\" applyAlignment=\"false\" applyProtection=\"false\"><alignment horizontal=\"general\" vertical=\"bottom\" textRotation=\"0\" wrapText=\"false\" indent=\"0\" shrinkToFit=\"false\"/><protection locked=\"true\" hidden=\"false\"/><\/xf><xf numFmtId=\"164\" fontId=\"0\" fillId=\"0\" borderId=\"0\" xfId=\"0\" applyFont=\"false\" applyBorder=\"false\" applyAlignment=\"true\" applyProtection=\"false\"><alignment horizontal=\"general\" vertical=\"bottom\" textRotation=\"0\" wrapText=\"false\" indent=\"0\" shrinkToFit=\"false\"/><protection locked=\"true\" hidden=\"false\"/><\/xf><xf numFmtId=\"164\" fontId=\"4\" fillId=\"0\" borderId=\"0\" xfId=\"0\" applyFont=\"true\" applyBorder=\"false\" applyAlignment=\"true\" applyProtection=\"false\"><alignment horizontal=\"center\" vertical=\"bottom\" textRotation=\"0\" wrapText=\"false\" indent=\"0\" shrinkToFit=\"false\"/><protection locked=\"true\" hidden=\"false\"/><\/xf><xf numFmtId=\"164\" fontId=\"5\" fillId=\"0\" borderId=\"0\" xfId=\"0\" applyFont=\"true\" applyBorder=\"false\" applyAlignment=\"true\" applyProtection=\"false\"><alignment horizontal=\"general\" vertical=\"bottom\" textRotation=\"0\" wrapText=\"false\" indent=\"0\" shrinkToFit=\"false\"/><protection locked=\"true\" hidden=\"false\"/><\/xf><xf numFmtId=\"164\" fontId=\"4\" fillId=\"0\" borderId=\"1\" xfId=\"0\" applyFont=\"true\" applyBorder=\"true\" applyAlignment=\"true\" applyProtection=\"false\"><alignment horizontal=\"center\" vertical=\"bottom\" textRotation=\"0\" wrapText=\"false\" indent=\"0\" shrinkToFit=\"false\"/><protection locked=\"true\" hidden=\"false\"/><\/xf><xf numFmtId=\"164\" fontId=\"5\" fillId=\"0\" borderId=\"2\" xfId=\"0\" applyFont=\"true\" applyBorder=\"true\" applyAlignment=\"true\" applyProtection=\"false\"><alignment horizontal=\"general\" vertical=\"bottom\" textRotation=\"0\" wrapText=\"false\" indent=\"0\" shrinkToFit=\"false\"/><protection locked=\"true\" hidden=\"false\"/><\/xf><xf numFmtId=\"164\" fontId=\"6\" fillId=\"0\" borderId=\"0\" xfId=\"0\" applyFont=\"true\" applyBorder=\"false\" applyAlignment=\"true\" applyProtection=\"false\"><alignment horizontal=\"center\" vertical=\"bottom\" textRotation=\"0\" wrapText=\"false\" indent=\"0\" shrinkToFit=\"false\"/><protection locked=\"true\" hidden=\"false\"/><\/xf><xf numFmtId=\"164\" fontId=\"6\" fillId=\"0\" borderId=\"3\" xfId=\"0\" applyFont=\"true\" applyBorder=\"true\" applyAlignment=\"true\" applyProtection=\"false\"><alignment horizontal=\"center\" vertical=\"bottom\" textRotation=\"0\" wrapText=\"false\" indent=\"0\" shrinkToFit=\"false\"/><protection locked=\"true\" hidden=\"false\"/><\/xf><xf numFmtId=\"164\" fontId=\"6\" fillId=\"0\" borderId=\"4\" xfId=\"0\" applyFont=\"true\" applyBorder=\"true\" applyAlignment=\"true\" applyProtection=\"false\"><alignment horizontal=\"center\" vertical=\"bottom\" textRotation=\"0\" wrapText=\"false\" indent=\"0\" shrinkToFit=\"false\"/><protection locked=\"true\" hidden=\"false\"/><\/xf><xf numFmtId=\"164\" fontId=\"6\" fillId=\"0\" borderId=\"5\" xfId=\"0\" applyFont=\"true\" applyBorder=\"true\" applyAlignment=\"true\" applyProtection=\"false\"><alignment horizontal=\"center\" vertical=\"bottom\" textRotation=\"0\" wrapText=\"false\" indent=\"0\" shrinkToFit=\"false\"/><protection locked=\"true\" hidden=\"false\"/><\/xf><xf numFmtId=\"164\" fontId=\"7\" fillId=\"0\" borderId=\"0\" xfId=\"0\" applyFont=\"true\" applyBorder=\"false\" applyAlignment=\"true\" applyProtection=\"false\"><alignment horizontal=\"general\" vertical=\"bottom\" textRotation=\"0\" wrapText=\"false\" indent=\"0\" shrinkToFit=\"false\"/><protection locked=\"true\" hidden=\"false\"/><\/xf><xf numFmtId=\"164\" fontId=\"8\" fillId=\"0\" borderId=\"6\" xfId=\"0\" applyFont=\"true\" applyBorder=\"true\" applyAlignment=\"true\" applyProtection=\"false\"><alignment horizontal=\"general\" vertical=\"bottom\" textRotation=\"0\" wrapText=\"false\" indent=\"0\" shrinkToFit=\"false\"/><protection locked=\"true\" hidden=\"false\"/><\/xf><xf numFmtId=\"164\" fontId=\"7\" fillId=\"0\" borderId=\"6\" xfId=\"0\" applyFont=\"true\" applyBorder=\"true\" applyAlignment=\"true\" applyProtection=\"false\"><alignment horizontal=\"center\" vertical=\"bottom\" textRotation=\"0\" wrapText=\"false\" indent=\"0\" shrinkToFit=\"false\"/><protection locked=\"true\" hidden=\"false\"/><\/xf><xf numFmtId=\"164\" fontId=\"5\" fillId=\"0\" borderId=\"6\" xfId=\"0\" applyFont=\"true\" applyBorder=\"true\" applyAlignment=\"true\" applyProtection=\"false\"><alignment horizontal=\"general\" vertical=\"bottom\" textRotation=\"0\" wrapText=\"false\" indent=\"0\" shrinkToFit=\"false\"/><protection locked=\"true\" hidden=\"false\"/><\/xf><xf numFmtId=\"164\" fontId=\"5\" fillId=\"0\" borderId=\"5\" xfId=\"0\" applyFont=\"true\" applyBorder=\"true\" applyAlignment=\"true\" applyProtection=\"false\"><alignment horizontal=\"general\" vertical=\"bottom\" textRotation=\"0\" wrapText=\"false\" indent=\"0\" shrinkToFit=\"false\"/><protection locked=\"true\" hidden=\"false\"/><\/xf><xf numFmtId=\"165\" fontId=\"7\" fillId=\"0\" borderId=\"6\" xfId=\"0\" applyFont=\"true\" applyBorder=\"true\" applyAlignment=\"true\" applyProtection=\"false\"><alignment horizontal=\"center\" vertical=\"bottom\" textRotation=\"0\" wrapText=\"false\" indent=\"0\" shrinkToFit=\"false\"/><protection locked=\"true\" hidden=\"false\"/><\/xf><xf numFmtId=\"164\" fontId=\"4\" fillId=\"0\" borderId=\"6\" xfId=\"0\" applyFont=\"true\" applyBorder=\"true\" applyAlignment=\"true\" applyProtection=\"false\"><alignment horizontal=\"center\" vertical=\"bottom\" textRotation=\"0\" wrapText=\"false\" indent=\"0\" shrinkToFit=\"false\"/><protection locked=\"true\" hidden=\"false\"/><\/xf><xf numFmtId=\"164\" fontId=\"8\" fillId=\"0\" borderId=\"6\" xfId=\"0\" applyFont=\"true\" applyBorder=\"true\" applyAlignment=\"true\" applyProtection=\"false\"><alignment horizontal=\"center\" vertical=\"bottom\" textRotation=\"0\" wrapText=\"false\" indent=\"0\" shrinkToFit=\"false\"/><protection locked=\"true\" hidden=\"false\"/><\/xf><xf numFmtId=\"164\" fontId=\"9\" fillId=\"0\" borderId=\"6\" xfId=\"0\" applyFont=\"true\" applyBorder=\"true\" applyAlignment=\"true\" applyProtection=\"false\"><alignment horizontal=\"center\" vertical=\"center\" textRotation=\"0\" wrapText=\"true\" indent=\"0\" shrinkToFit=\"false\"/><protection locked=\"true\" hidden=\"false\"/><\/xf><xf numFmtId=\"166\" fontId=\"4\" fillId=\"0\" borderId=\"6\" xfId=\"0\" applyFont=\"true\" applyBorder=\"true\" applyAlignment=\"true\" applyProtection=\"false\"><alignment horizontal=\"center\" vertical=\"bottom\" textRotation=\"0\" wrapText=\"false\" indent=\"0\" shrinkToFit=\"false\"/><protection locked=\"true\" hidden=\"false\"/><\/xf><xf numFmtId=\"167\" fontId=\"10\" fillId=\"0\" borderId=\"6\" xfId=\"0\" applyFont=\"true\" applyBorder=\"true\" applyAlignment=\"true\" applyProtection=\"false\"><alignment horizontal=\"center\" vertical=\"bottom\" textRotation=\"0\" wrapText=\"false\" indent=\"0\" shrinkToFit=\"false\"/><protection locked=\"true\" hidden=\"false\"/><\/xf><xf numFmtId=\"167\" fontId=\"4\" fillId=\"0\" borderId=\"6\" xfId=\"0\" applyFont=\"true\" applyBorder=\"true\" applyAlignment=\"true\" applyProtection=\"false\"><alignment horizontal=\"center\" vertical=\"bottom\" textRotation=\"0\" wrapText=\"false\" indent=\"0\" shrinkToFit=\"false\"/><protection locked=\"true\" hidden=\"false\"/><\/xf><xf numFmtId=\"164\" fontId=\"4\" fillId=\"0\" borderId=\"5\" xfId=\"0\" applyFont=\"true\" applyBorder=\"true\" applyAlignment=\"true\" applyProtection=\"false\"><alignment horizontal=\"general\" vertical=\"bottom\" textRotation=\"0\" wrapText=\"false\" indent=\"0\" shrinkToFit=\"false\"/><protection locked=\"true\" hidden=\"false\"/><\/xf><xf numFmtId=\"166\" fontId=\"4\" fillId=\"0\" borderId=\"0\" xfId=\"0\" applyFont=\"true\" applyBorder=\"false\" applyAlignment=\"true\" applyProtection=\"false\"><alignment horizontal=\"center\" vertical=\"bottom\" textRotation=\"0\" wrapText=\"false\" indent=\"0\" shrinkToFit=\"false\"/><protection locked=\"true\" hidden=\"false\"/><\/xf><xf numFmtId=\"164\" fontId=\"4\" fillId=\"0\" borderId=\"0\" xfId=\"0\" applyFont=\"true\" applyBorder=\"false\" applyAlignment=\"true\" applyProtection=\"false\"><alignment horizontal=\"general\" vertical=\"bottom\" textRotation=\"0\" wrapText=\"false\" indent=\"0\" shrinkToFit=\"false\"/><protection locked=\"true\" hidden=\"false\"/><\/xf><xf numFmtId=\"164\" fontId=\"4\" fillId=\"0\" borderId=\"6\" xfId=\"0\" applyFont=\"true\" applyBorder=\"true\" applyAlignment=\"true\" applyProtection=\"false\"><alignment horizontal=\"general\" vertical=\"bottom\" textRotation=\"0\" wrapText=\"false\" indent=\"0\" shrinkToFit=\"false\"/><protection locked=\"true\" hidden=\"false\"/><\/xf><xf numFmtId=\"164\" fontId=\"7\" fillId=\"0\" borderId=\"6\" xfId=\"0\" applyFont=\"true\" applyBorder=\"true\" applyAlignment=\"true\" applyProtection=\"false\"><alignment horizontal=\"right\" vertical=\"bottom\" textRotation=\"0\" wrapText=\"false\" indent=\"0\" shrinkToFit=\"false\"/><protection locked=\"true\" hidden=\"false\"/><\/xf><xf numFmtId=\"165\" fontId=\"11\" fillId=\"0\" borderId=\"6\" xfId=\"0\" applyFont=\"true\" applyBorder=\"true\" applyAlignment=\"true\" applyProtection=\"false\"><alignment horizontal=\"right\" vertical=\"bottom\" textRotation=\"0\" wrapText=\"false\" indent=\"0\" shrinkToFit=\"false\"/><protection locked=\"true\" hidden=\"false\"/><\/xf><xf numFmtId=\"168\" fontId=\"8\" fillId=\"0\" borderId=\"6\" xfId=\"0\" applyFont=\"true\" applyBorder=\"true\" applyAlignment=\"true\" applyProtection=\"false\"><alignment horizontal=\"center\" vertical=\"bottom\" textRotation=\"0\" wrapText=\"false\" indent=\"0\" shrinkToFit=\"false\"/><protection locked=\"true\" hidden=\"false\"/><\/xf><xf numFmtId=\"164\" fontId=\"4\" fillId=\"0\" borderId=\"4\" xfId=\"0\" applyFont=\"true\" applyBorder=\"true\" applyAlignment=\"true\" applyProtection=\"false\"><alignment horizontal=\"general\" vertical=\"bottom\" textRotation=\"0\" wrapText=\"false\" indent=\"0\" shrinkToFit=\"false\"/><protection locked=\"true\" hidden=\"false\"/><\/xf><xf numFmtId=\"165\" fontId=\"7\" fillId=\"0\" borderId=\"0\" xfId=\"0\" applyFont=\"true\" applyBorder=\"false\" applyAlignment=\"true\" applyProtection=\"false\"><alignment horizontal=\"right\" vertical=\"bottom\" textRotation=\"0\" wrapText=\"false\" indent=\"0\" shrinkToFit=\"false\"/><protection locked=\"true\" hidden=\"false\"/><\/xf><xf numFmtId=\"168\" fontId=\"8\" fillId=\"0\" borderId=\"0\" xfId=\"0\" applyFont=\"true\" applyBorder=\"false\" applyAlignment=\"true\" applyProtection=\"false\"><alignment horizontal=\"center\" vertical=\"bottom\" textRotation=\"0\" wrapText=\"false\" indent=\"0\" shrinkToFit=\"false\"/><protection locked=\"true\" hidden=\"false\"/><\/xf><xf numFmtId=\"165\" fontId=\"8\" fillId=\"0\" borderId=\"0\" xfId=\"0\" applyFont=\"true\" applyBorder=\"false\" applyAlignment=\"true\" applyProtection=\"false\"><alignment horizontal=\"right\" vertical=\"bottom\" textRotation=\"0\" wrapText=\"false\" indent=\"0\" shrinkToFit=\"false\"/><protection locked=\"true\" hidden=\"false\"/><\/xf><xf numFmtId=\"165\" fontId=\"12\" fillId=\"0\" borderId=\"0\" xfId=\"0\" applyFont=\"true\" applyBorder=\"false\" applyAlignment=\"true\" applyProtection=\"false\"><alignment horizontal=\"right\" vertical=\"bottom\" textRotation=\"0\" wrapText=\"false\" indent=\"0\" shrinkToFit=\"false\"/><protection locked=\"true\" hidden=\"false\"/><\/xf><xf numFmtId=\"164\" fontId=\"13\" fillId=\"0\" borderId=\"0\" xfId=\"0\" applyFont=\"true\" applyBorder=\"false\" applyAlignment=\"true\" applyProtection=\"false\"><alignment horizontal=\"left\" vertical=\"bottom\" textRotation=\"0\" wrapText=\"false\" indent=\"0\" shrinkToFit=\"false\"/><protection locked=\"true\" hidden=\"false\"/><\/xf><xf numFmtId=\"164\" fontId=\"13\" fillId=\"0\" borderId=\"4\" xfId=\"0\" applyFont=\"true\" applyBorder=\"true\" applyAlignment=\"true\" applyProtection=\"false\"><alignment horizontal=\"left\" vertical=\"bottom\" textRotation=\"0\" wrapText=\"false\" indent=\"0\" shrinkToFit=\"false\"/><protection locked=\"true\" hidden=\"false\"/><\/xf><xf numFmtId=\"164\" fontId=\"4\" fillId=\"0\" borderId=\"0\" xfId=\"0\" applyFont=\"true\" applyBorder=\"false\" applyAlignment=\"true\" applyProtection=\"false\"><alignment horizontal=\"left\" vertical=\"bottom\" textRotation=\"0\" wrapText=\"false\" indent=\"0\" shrinkToFit=\"false\"/><protection locked=\"true\" hidden=\"false\"/><\/xf><xf numFmtId=\"164\" fontId=\"4\" fillId=\"0\" borderId=\"4\" xfId=\"0\" applyFont=\"true\" applyBorder=\"true\" applyAlignment=\"true\" applyProtection=\"false\"><alignment horizontal=\"left\" vertical=\"bottom\" textRotation=\"0\" wrapText=\"false\" indent=\"0\" shrinkToFit=\"false\"/><protection locked=\"true\" hidden=\"false\"/><\/xf><xf numFmtId=\"164\" fontId=\"4\" fillId=\"0\" borderId=\"4\" xfId=\"0\" applyFont=\"true\" applyBorder=\"true\" applyAlignment=\"true\" applyProtection=\"false\"><alignment horizontal=\"center\" vertical=\"bottom\" textRotation=\"0\" wrapText=\"false\" indent=\"0\" shrinkToFit=\"false\"/><protection locked=\"true\" hidden=\"false\"/><\/xf><xf numFmtId=\"164\" fontId=\"14\" fillId=\"0\" borderId=\"0\" xfId=\"0\" applyFont=\"true\" applyBorder=\"false\" applyAlignment=\"true\" applyProtection=\"false\"><alignment horizontal=\"general\" vertical=\"bottom\" textRotation=\"0\" wrapText=\"false\" indent=\"0\" shrinkToFit=\"false\"/><protection locked=\"true\" hidden=\"false\"/><\/xf><xf numFmtId=\"164\" fontId=\"14\" fillId=\"0\" borderId=\"7\" xfId=\"0\" applyFont=\"true\" applyBorder=\"true\" applyAlignment=\"true\" applyProtection=\"false\"><alignment horizontal=\"general\" vertical=\"bottom\" textRotation=\"0\" wrapText=\"false\" indent=\"0\" shrinkToFit=\"false\"/><protection locked=\"true\" hidden=\"false\"/><\/xf><xf numFmtId=\"164\" fontId=\"8\" fillId=\"0\" borderId=\"0\" xfId=\"0\" applyFont=\"true\" applyBorder=\"false\" applyAlignment=\"true\" applyProtection=\"false\"><alignment horizontal=\"left\" vertical=\"bottom\" textRotation=\"0\" wrapText=\"false\" indent=\"0\" shrinkToFit=\"false\"/><protection locked=\"true\" hidden=\"false\"/><\/xf><xf numFmtId=\"164\" fontId=\"5\" fillId=\"0\" borderId=\"8\" xfId=\"0\" applyFont=\"true\" applyBorder=\"true\" applyAlignment=\"true\" applyProtection=\"false\"><alignment horizontal=\"general\" vertical=\"bottom\" textRotation=\"0\" wrapText=\"false\" indent=\"0\" shrinkToFit=\"false\"/><protection locked=\"true\" hidden=\"false\"/><\/xf><xf numFmtId=\"164\" fontId=\"5\" fillId=\"0\" borderId=\"9\" xfId=\"0\" applyFont=\"true\" applyBorder=\"true\" applyAlignment=\"true\" applyProtection=\"false\"><alignment horizontal=\"general\" vertical=\"bottom\" textRotation=\"0\" wrapText=\"false\" indent=\"0\" shrinkToFit=\"false\"/><protection locked=\"true\" hidden=\"false\"/><\/xf><xf numFmtId=\"164\" fontId=\"5\" fillId=\"0\" borderId=\"10\" xfId=\"0\" applyFont=\"true\" applyBorder=\"true\" applyAlignment=\"true\" applyProtection=\"false\"><alignment horizontal=\"general\" vertical=\"bottom\" textRotation=\"0\" wrapText=\"false\" indent=\"0\" shrinkToFit=\"false\"/><protection locked=\"true\" hidden=\"false\"/><\/xf><\/cellXfs><cellStyles count=\"6\"><cellStyle name=\"Normal\" xfId=\"0\" builtinId=\"0\"/><cellStyle name=\"Comma\" xfId=\"15\" builtinId=\"3\"/><cellStyle name=\"Comma [0]\" xfId=\"16\" builtinId=\"6\"/><cellStyle name=\"Currency\" xfId=\"17\" builtinId=\"4\"/><cellStyle name=\"Currency [0]\" xfId=\"18\" builtinId=\"7\"/><cellStyle name=\"Percent\" xfId=\"19\" builtinId=\"5\"/><\/cellStyles><\/styleSheet>","xl/worksheets/sheet1.xml":"<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\" xmlns:xdr=\"http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing\" xmlns:x14=\"http://schemas.microsoft.com/office/spreadsheetml/2009/9/main\" xmlns:xr2=\"http://schemas.microsoft.com/office/spreadsheetml/2015/revision2\" xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\"><sheetPr filterMode=\"false\"><pageSetUpPr fitToPage=\"true\"/><\/sheetPr><dimension ref=\"A1:G44\"/><sheetViews><sheetView showFormulas=\"false\" showGridLines=\"true\" showRowColHeaders=\"true\" showZeros=\"true\" rightToLeft=\"false\" tabSelected=\"true\" showOutlineSymbols=\"true\" defaultGridColor=\"true\" view=\"normal\" topLeftCell=\"A1\" colorId=\"64\" zoomScale=\"100\" zoomScaleNormal=\"100\" zoomScalePageLayoutView=\"100\" workbookViewId=\"0\"><selection pane=\"topLeft\" activeCell=\"A1\" activeCellId=\"0\" sqref=\"A1\"/><\/sheetView><\/sheetViews><sheetFormatPr defaultColWidth=\"8.6796875\" defaultRowHeight=\"15\" zeroHeight=\"false\" outlineLevelRow=\"0\" outlineLevelCol=\"0\"><\/sheetFormatPr><cols><col collapsed=\"false\" customWidth=\"true\" hidden=\"false\" outlineLevel=\"0\" max=\"1\" min=\"1\" style=\"1\" width=\"3\"/><col collapsed=\"false\" customWidth=\"true\" hidden=\"false\" outlineLevel=\"0\" max=\"2\" min=\"2\" style=\"1\" width=\"19.63\"/><col collapsed=\"false\" customWidth=\"true\" hidden=\"false\" outlineLevel=\"0\" max=\"3\" min=\"3\" style=\"1\" width=\"34\"/><col collapsed=\"false\" customWidth=\"true\" hidden=\"false\" outlineLevel=\"0\" max=\"5\" min=\"4\" style=\"1\" width=\"12.5\"/><col collapsed=\"false\" customWidth=\"true\" hidden=\"false\" outlineLevel=\"0\" max=\"6\" min=\"6\" style=\"1\" width=\"13.5\"/><col collapsed=\"false\" customWidth=\"true\" hidden=\"false\" outlineLevel=\"0\" max=\"7\" min=\"7\" style=\"1\" width=\"6\"/><\/cols><sheetData><row r=\"1\" customFormat=\"false\" ht=\"12.75\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><c r=\"A1\" s=\"2\"/><c r=\"B1\" s=\"2\"/><c r=\"C1\" s=\"2\"/><c r=\"F1\" s=\"2\"/><c r=\"G1\" s=\"3\"/><\/row><row r=\"2\" customFormat=\"false\" ht=\"12.75\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><c r=\"A2\" s=\"2\"/><c r=\"B2\" s=\"4\" t=\"s\"><v>0<\/v><\/c><c r=\"C2\" s=\"4\"/><c r=\"D2\" s=\"4\"/><c r=\"E2\" s=\"4\"/><c r=\"F2\" s=\"4\"/><c r=\"G2\" s=\"5\"/><\/row><row r=\"3\" customFormat=\"false\" ht=\"20.25\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><c r=\"A3\" s=\"6\"/><c r=\"B3\" s=\"7\" t=\"s\"><v>1<\/v><\/c><c r=\"C3\" s=\"7\"/><c r=\"D3\" s=\"7\"/><c r=\"E3\" s=\"7\"/><c r=\"F3\" s=\"7\"/><c r=\"G3\" s=\"7\"/><\/row><row r=\"4\" customFormat=\"false\" ht=\"20.25\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><c r=\"A4\" s=\"6\"/><c r=\"B4\" s=\"8\" t=\"s\"><v>2<\/v><\/c><c r=\"C4\" s=\"8\"/><c r=\"D4\" s=\"8\"/><c r=\"E4\" s=\"8\"/><c r=\"F4\" s=\"8\"/><c r=\"G4\" s=\"9\"/><\/row><row r=\"5\" customFormat=\"false\" ht=\"20.25\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><c r=\"A5\" s=\"6\"/><c r=\"B5\" s=\"8\"/><c r=\"C5\" s=\"6\"/><c r=\"F5\" s=\"6\"/><c r=\"G5\" s=\"9\"/><\/row><row r=\"6\" customFormat=\"false\" ht=\"20.25\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><c r=\"A6\" s=\"10\"/><c r=\"B6\" s=\"11\" t=\"s\"><v>3<\/v><\/c><c r=\"C6\" s=\"12\"/><c r=\"F6\" s=\"13\"/><c r=\"G6\" s=\"14\"/><\/row><row r=\"7\" customFormat=\"false\" ht=\"18.75\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><c r=\"A7\" s=\"10\"/><c r=\"B7\" s=\"11\" t=\"s\"><v>4<\/v><\/c><c r=\"C7\" s=\"12\"/><c r=\"F7\" s=\"13\"/><c r=\"G7\" s=\"14\"/><\/row><row r=\"8\" customFormat=\"false\" ht=\"18\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><c r=\"A8\" s=\"10\"/><c r=\"B8\" s=\"11\" t=\"s\"><v>5<\/v><\/c><c r=\"C8\" s=\"12\"/><c r=\"F8\" s=\"13\"/><c r=\"G8\" s=\"14\"/><\/row><row r=\"9\" customFormat=\"false\" ht=\"19.5\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><c r=\"A9\" s=\"10\"/><c r=\"B9\" s=\"11\" t=\"s\"><v>6<\/v><\/c><c r=\"C9\" s=\"15\"/><c r=\"F9\" s=\"16\"/><c r=\"G9\" s=\"14\"/><\/row><row r=\"10\" customFormat=\"false\" ht=\"30\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><c r=\"A10\" s=\"17\"/><c r=\"B10\" s=\"18\" t=\"s\"><v>7<\/v><\/c><c r=\"C10\" s=\"18\" t=\"s\"><v>8<\/v><\/c><c r=\"D10\" s=\"18\" t=\"s\"><v>9<\/v><\/c><c r=\"E10\" s=\"18\" t=\"s\"><v>10<\/v><\/c><c r=\"F10\" s=\"18\" t=\"s\"><v>11<\/v><\/c><c r=\"G10\" s=\"14\"/><\/row><row r=\"11\" customFormat=\"false\" ht=\"12.75\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><c r=\"A11\" s=\"2\"/><c r=\"B11\" s=\"19\"/><c r=\"C11\" s=\"16\"/><c r=\"D11\" s=\"20\"/><c r=\"E11\" s=\"20\"/><c r=\"F11\" s=\"21\" t=\"str\"><f aca=\"false\">IF(OR($D11=&quot;&quot;,$E11=&quot;&quot;),&quot;&quot;,$E11-$D11)<\/f><v><\/v><\/c><c r=\"G11\" s=\"22\"/><\/row><row r=\"12\" customFormat=\"false\" ht=\"12.75\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><c r=\"A12\" s=\"2\"/><c r=\"B12\" s=\"19\"/><c r=\"C12\" s=\"16\"/><c r=\"D12\" s=\"20\"/><c r=\"E12\" s=\"20\"/><c r=\"F12\" s=\"21\" t=\"str\"><f aca=\"false\">IF(OR($D12=&quot;&quot;,$E12=&quot;&quot;),&quot;&quot;,$E12-$D12)<\/f><v><\/v><\/c><c r=\"G12\" s=\"22\"/><\/row><row r=\"13\" customFormat=\"false\" ht=\"12.75\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><c r=\"A13\" s=\"2\"/><c r=\"B13\" s=\"19\"/><c r=\"C13\" s=\"16\"/><c r=\"D13\" s=\"20\"/><c r=\"E13\" s=\"20\"/><c r=\"F13\" s=\"21\" t=\"str\"><f aca=\"false\">IF(OR($D13=&quot;&quot;,$E13=&quot;&quot;),&quot;&quot;,$E13-$D13)<\/f><v><\/v><\/c><c r=\"G13\" s=\"22\"/><\/row><row r=\"14\" customFormat=\"false\" ht=\"12.75\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><c r=\"A14\" s=\"2\"/><c r=\"B14\" s=\"19\"/><c r=\"C14\" s=\"16\"/><c r=\"D14\" s=\"20\"/><c r=\"E14\" s=\"20\"/><c r=\"F14\" s=\"21\" t=\"str\"><f aca=\"false\">IF(OR($D14=&quot;&quot;,$E14=&quot;&quot;),&quot;&quot;,$E14-$D14)<\/f><v><\/v><\/c><c r=\"G14\" s=\"22\"/><\/row><row r=\"15\" customFormat=\"false\" ht=\"12.75\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><c r=\"A15\" s=\"2\"/><c r=\"B15\" s=\"19\"/><c r=\"C15\" s=\"16\"/><c r=\"D15\" s=\"20\"/><c r=\"E15\" s=\"20\"/><c r=\"F15\" s=\"21\" t=\"str\"><f aca=\"false\">IF(OR($D15=&quot;&quot;,$E15=&quot;&quot;),&quot;&quot;,$E15-$D15)<\/f><v><\/v><\/c><c r=\"G15\" s=\"22\"/><\/row><row r=\"16\" customFormat=\"false\" ht=\"12.75\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><c r=\"A16\" s=\"2\"/><c r=\"B16\" s=\"19\"/><c r=\"C16\" s=\"16\"/><c r=\"D16\" s=\"20\"/><c r=\"E16\" s=\"20\"/><c r=\"F16\" s=\"21\" t=\"str\"><f aca=\"false\">IF(OR($D16=&quot;&quot;,$E16=&quot;&quot;),&quot;&quot;,$E16-$D16)<\/f><v><\/v><\/c><c r=\"G16\" s=\"22\"/><\/row><row r=\"17\" customFormat=\"false\" ht=\"12.75\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><c r=\"A17\" s=\"23\"/><c r=\"B17\" s=\"19\"/><c r=\"C17\" s=\"16\"/><c r=\"D17\" s=\"20\"/><c r=\"E17\" s=\"20\"/><c r=\"F17\" s=\"21\" t=\"str\"><f aca=\"false\">IF(OR($D17=&quot;&quot;,$E17=&quot;&quot;),&quot;&quot;,$E17-$D17)<\/f><v><\/v><\/c><c r=\"G17\" s=\"22\"/><\/row><row r=\"18\" customFormat=\"false\" ht=\"12.75\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><c r=\"A18\" s=\"23\"/><c r=\"B18\" s=\"19\"/><c r=\"C18\" s=\"16\"/><c r=\"D18\" s=\"20\"/><c r=\"E18\" s=\"20\"/><c r=\"F18\" s=\"21\" t=\"str\"><f aca=\"false\">IF(OR($D18=&quot;&quot;,$E18=&quot;&quot;),&quot;&quot;,$E18-$D18)<\/f><v><\/v><\/c><c r=\"G18\" s=\"22\"/><\/row><row r=\"19\" customFormat=\"false\" ht=\"12.75\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><c r=\"A19\" s=\"23\"/><c r=\"B19\" s=\"19\"/><c r=\"C19\" s=\"16\"/><c r=\"D19\" s=\"20\"/><c r=\"E19\" s=\"20\"/><c r=\"F19\" s=\"21\" t=\"str\"><f aca=\"false\">IF(OR($D19=&quot;&quot;,$E19=&quot;&quot;),&quot;&quot;,$E19-$D19)<\/f><v><\/v><\/c><c r=\"G19\" s=\"22\"/><\/row><row r=\"20\" customFormat=\"false\" ht=\"12.75\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><c r=\"A20\" s=\"23\"/><c r=\"B20\" s=\"19\"/><c r=\"C20\" s=\"16\"/><c r=\"D20\" s=\"20\"/><c r=\"E20\" s=\"20\"/><c r=\"F20\" s=\"21\" t=\"str\"><f aca=\"false\">IF(OR($D20=&quot;&quot;,$E20=&quot;&quot;),&quot;&quot;,$E20-$D20)<\/f><v><\/v><\/c><c r=\"G20\" s=\"22\"/><\/row><row r=\"21\" customFormat=\"false\" ht=\"12.75\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><c r=\"A21\" s=\"23\"/><c r=\"B21\" s=\"19\"/><c r=\"C21\" s=\"16\"/><c r=\"D21\" s=\"20\"/><c r=\"E21\" s=\"20\"/><c r=\"F21\" s=\"21\" t=\"str\"><f aca=\"false\">IF(OR($D21=&quot;&quot;,$E21=&quot;&quot;),&quot;&quot;,$E21-$D21)<\/f><v><\/v><\/c><c r=\"G21\" s=\"22\"/><\/row><row r=\"22\" customFormat=\"false\" ht=\"12.75\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><c r=\"A22\" s=\"23\"/><c r=\"B22\" s=\"19\"/><c r=\"C22\" s=\"16\"/><c r=\"D22\" s=\"20\"/><c r=\"E22\" s=\"20\"/><c r=\"F22\" s=\"21\" t=\"str\"><f aca=\"false\">IF(OR($D22=&quot;&quot;,$E22=&quot;&quot;),&quot;&quot;,$E22-$D22)<\/f><v><\/v><\/c><c r=\"G22\" s=\"22\"/><\/row><row r=\"23\" customFormat=\"false\" ht=\"12.75\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><c r=\"A23\" s=\"23\"/><c r=\"B23\" s=\"19\"/><c r=\"C23\" s=\"16\"/><c r=\"D23\" s=\"20\"/><c r=\"E23\" s=\"20\"/><c r=\"F23\" s=\"21\" t=\"str\"><f aca=\"false\">IF(OR($D23=&quot;&quot;,$E23=&quot;&quot;),&quot;&quot;,$E23-$D23)<\/f><v><\/v><\/c><c r=\"G23\" s=\"22\"/><\/row><row r=\"24\" customFormat=\"false\" ht=\"12.75\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><c r=\"A24\" s=\"23\"/><c r=\"B24\" s=\"19\"/><c r=\"C24\" s=\"16\"/><c r=\"D24\" s=\"20\"/><c r=\"E24\" s=\"20\"/><c r=\"F24\" s=\"21\" t=\"str\"><f aca=\"false\">IF(OR($D24=&quot;&quot;,$E24=&quot;&quot;),&quot;&quot;,$E24-$D24)<\/f><v><\/v><\/c><c r=\"G24\" s=\"22\"/><\/row><row r=\"25\" customFormat=\"false\" ht=\"12.75\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><c r=\"A25\" s=\"23\"/><c r=\"B25\" s=\"19\"/><c r=\"C25\" s=\"16\"/><c r=\"D25\" s=\"20\"/><c r=\"E25\" s=\"20\"/><c r=\"F25\" s=\"21\" t=\"str\"><f aca=\"false\">IF(OR($D25=&quot;&quot;,$E25=&quot;&quot;),&quot;&quot;,$E25-$D25)<\/f><v><\/v><\/c><c r=\"G25\" s=\"22\"/><\/row><row r=\"26\" customFormat=\"false\" ht=\"12.75\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><c r=\"A26\" s=\"23\"/><c r=\"B26\" s=\"19\"/><c r=\"C26\" s=\"16\"/><c r=\"D26\" s=\"20\"/><c r=\"E26\" s=\"20\"/><c r=\"F26\" s=\"21\" t=\"str\"><f aca=\"false\">IF(OR($D26=&quot;&quot;,$E26=&quot;&quot;),&quot;&quot;,$E26-$D26)<\/f><v><\/v><\/c><c r=\"G26\" s=\"22\"/><\/row><row r=\"27\" customFormat=\"false\" ht=\"12.75\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><c r=\"A27\" s=\"23\"/><c r=\"B27\" s=\"19\"/><c r=\"C27\" s=\"16\"/><c r=\"D27\" s=\"20\"/><c r=\"E27\" s=\"20\"/><c r=\"F27\" s=\"21\" t=\"str\"><f aca=\"false\">IF(OR($D27=&quot;&quot;,$E27=&quot;&quot;),&quot;&quot;,$E27-$D27)<\/f><v><\/v><\/c><c r=\"G27\" s=\"22\"/><\/row><row r=\"28\" customFormat=\"false\" ht=\"18\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><c r=\"A28\" s=\"24\"/><c r=\"B28\" s=\"25\"/><c r=\"C28\" s=\"26\" t=\"s\"><v>12<\/v><\/c><c r=\"D28\" s=\"26\"/><c r=\"E28\" s=\"26\"/><c r=\"F28\" s=\"21\" t=\"n\"><f aca=\"false\">SUM(F11:F27)<\/f><v>0<\/v><\/c><c r=\"G28\" s=\"22\"/><\/row><row r=\"29\" customFormat=\"false\" ht=\"18\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><c r=\"A29\" s=\"24\"/><c r=\"B29\" s=\"25\"/><c r=\"C29\" s=\"27\" t=\"s\"><v>13<\/v><\/c><c r=\"D29\" s=\"27\"/><c r=\"E29\" s=\"27\"/><c r=\"F29\" s=\"28\" t=\"n\"><f aca=\"false\">(F28*0.725)<\/f><v>0<\/v><\/c><c r=\"G29\" s=\"22\"/><\/row><row r=\"30\" customFormat=\"false\" ht=\"18\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><c r=\"A30\" s=\"24\"/><c r=\"B30\" s=\"29\"/><c r=\"C30\" s=\"30\"/><c r=\"F30\" s=\"31\"/><c r=\"G30\" s=\"22\"/><\/row><row r=\"31\" customFormat=\"false\" ht=\"23.25\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><c r=\"A31\" s=\"24\"/><c r=\"B31\" s=\"29\"/><c r=\"C31\" s=\"32\" t=\"s\"><v>14<\/v><\/c><c r=\"F31\" s=\"31\" t=\"s\"><v>15<\/v><\/c><c r=\"G31\" s=\"22\"/><\/row><row r=\"32\" customFormat=\"false\" ht=\"4.5\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><c r=\"A32\" s=\"24\"/><c r=\"B32\" s=\"29\"/><c r=\"C32\" s=\"33\"/><c r=\"F32\" s=\"31\"/><c r=\"G32\" s=\"22\"/><\/row><row r=\"33\" customFormat=\"false\" ht=\"20.25\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><c r=\"A33\" s=\"34\"/><c r=\"B33\" s=\"35\" t=\"s\"><v>16<\/v><\/c><c r=\"C33\" s=\"35\"/><c r=\"D33\" s=\"35\"/><c r=\"E33\" s=\"35\"/><c r=\"F33\" s=\"35\"/><c r=\"G33\" s=\"22\"/><\/row><row r=\"34\" customFormat=\"false\" ht=\"20.25\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><c r=\"A34\" s=\"36\"/><c r=\"B34\" s=\"37\" t=\"s\"><v>17<\/v><\/c><c r=\"C34\" s=\"37\"/><c r=\"D34\" s=\"37\"/><c r=\"E34\" s=\"37\"/><c r=\"F34\" s=\"37\"/><c r=\"G34\" s=\"22\"/><\/row><row r=\"35\" customFormat=\"false\" ht=\"20.25\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><c r=\"A35\" s=\"2\"/><c r=\"B35\" s=\"38\"/><c r=\"C35\" s=\"2\"/><c r=\"F35\" s=\"2\"/><c r=\"G35\" s=\"22\"/><\/row><row r=\"36\" customFormat=\"false\" ht=\"18.75\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><c r=\"A36\" s=\"39\"/><c r=\"B36\" s=\"40\" t=\"s\"><v>18<\/v><\/c><c r=\"C36\" s=\"41\" t=\"s\"><v>19<\/v><\/c><c r=\"G36\" s=\"14\"/><\/row><row r=\"37\" customFormat=\"false\" ht=\"19.5\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><c r=\"A37\" s=\"39\"/><c r=\"B37\" s=\"40\" t=\"s\"><v>18<\/v><\/c><c r=\"C37\" s=\"41\" t=\"s\"><v>20<\/v><\/c><c r=\"G37\" s=\"14\"/><\/row><row r=\"38\" customFormat=\"false\" ht=\"19.5\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><c r=\"A38\" s=\"39\"/><c r=\"B38\" s=\"40\" t=\"s\"><v>21<\/v><\/c><c r=\"C38\" s=\"41\" t=\"s\"><v>22<\/v><\/c><c r=\"G38\" s=\"14\"/><\/row><row r=\"39\" customFormat=\"false\" ht=\"13.5\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><c r=\"A39\" s=\"3\"/><c r=\"B39\" s=\"42\"/><c r=\"C39\" s=\"43\"/><c r=\"F39\" s=\"43\"/><c r=\"G39\" s=\"44\"/><\/row><row r=\"40\" customFormat=\"false\" ht=\"12.75\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><\/row><row r=\"41\" customFormat=\"false\" ht=\"12.75\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><\/row><row r=\"42\" customFormat=\"false\" ht=\"12.75\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><\/row><row r=\"43\" customFormat=\"false\" ht=\"12.75\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><\/row><row r=\"44\" customFormat=\"false\" ht=\"12.75\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><c r=\"A44\" s=\"3\"/><c r=\"B44\" s=\"3\"/><\/row><\/sheetData><mergeCells count=\"7\"><mergeCell ref=\"B2:F2\"/><mergeCell ref=\"B3:G3\"/><mergeCell ref=\"B4:F4\"/><mergeCell ref=\"C28:E28\"/><mergeCell ref=\"C29:E29\"/><mergeCell ref=\"B33:F33\"/><mergeCell ref=\"B34:F34\"/><\/mergeCells><printOptions headings=\"false\" gridLines=\"false\" gridLinesSet=\"true\" horizontalCentered=\"false\" verticalCentered=\"false\"/><pageMargins left=\"0.75\" right=\"0.75\" top=\"1\" bottom=\"1\" header=\"0.511811023622047\" footer=\"0.511811023622047\"/><pageSetup paperSize=\"1\" scale=\"100\" fitToWidth=\"1\" fitToHeight=\"1\" pageOrder=\"downThenOver\" orientation=\"portrait\" blackAndWhite=\"false\" draft=\"false\" cellComments=\"none\" horizontalDpi=\"300\" verticalDpi=\"300\" copies=\"1\"/><headerFooter differentFirst=\"false\" differentOddEven=\"false\"><oddHeader><\/oddHeader><oddFooter><\/oddFooter><\/headerFooter><\/worksheet>","xl/worksheets/sheet2.xml":"<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\" xmlns:xdr=\"http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing\" xmlns:x14=\"http://schemas.microsoft.com/office/spreadsheetml/2009/9/main\" xmlns:xr2=\"http://schemas.microsoft.com/office/spreadsheetml/2015/revision2\" xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\"><sheetPr filterMode=\"false\"><pageSetUpPr fitToPage=\"true\"/><\/sheetPr><dimension ref=\"A1:G44\"/><sheetViews><sheetView showFormulas=\"false\" showGridLines=\"true\" showRowColHeaders=\"true\" showZeros=\"true\" rightToLeft=\"false\" tabSelected=\"false\" showOutlineSymbols=\"true\" defaultGridColor=\"true\" view=\"normal\" topLeftCell=\"A1\" colorId=\"64\" zoomScale=\"100\" zoomScaleNormal=\"100\" zoomScalePageLayoutView=\"100\" workbookViewId=\"0\"><selection pane=\"topLeft\" activeCell=\"A1\" activeCellId=\"0\" sqref=\"A1\"/><\/sheetView><\/sheetViews><sheetFormatPr defaultColWidth=\"8.6796875\" defaultRowHeight=\"15\" zeroHeight=\"false\" outlineLevelRow=\"0\" outlineLevelCol=\"0\"><\/sheetFormatPr><cols><col collapsed=\"false\" customWidth=\"true\" hidden=\"false\" outlineLevel=\"0\" max=\"1\" min=\"1\" style=\"1\" width=\"3\"/><col collapsed=\"false\" customWidth=\"true\" hidden=\"false\" outlineLevel=\"0\" max=\"2\" min=\"2\" style=\"1\" width=\"19.63\"/><col collapsed=\"false\" customWidth=\"true\" hidden=\"false\" outlineLevel=\"0\" max=\"3\" min=\"3\" style=\"1\" width=\"34\"/><col collapsed=\"false\" customWidth=\"true\" hidden=\"false\" outlineLevel=\"0\" max=\"5\" min=\"4\" style=\"1\" width=\"12.5\"/><col collapsed=\"false\" customWidth=\"true\" hidden=\"false\" outlineLevel=\"0\" max=\"6\" min=\"6\" style=\"1\" width=\"13.5\"/><col collapsed=\"false\" customWidth=\"true\" hidden=\"false\" outlineLevel=\"0\" max=\"7\" min=\"7\" style=\"1\" width=\"6\"/><\/cols><sheetData><row r=\"1\" customFormat=\"false\" ht=\"12.75\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><c r=\"A1\" s=\"2\"/><c r=\"B1\" s=\"2\"/><c r=\"C1\" s=\"2\"/><c r=\"F1\" s=\"2\"/><c r=\"G1\" s=\"3\"/><\/row><row r=\"2\" customFormat=\"false\" ht=\"12.75\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><c r=\"A2\" s=\"2\"/><c r=\"B2\" s=\"4\" t=\"s\"><v>0<\/v><\/c><c r=\"C2\" s=\"4\"/><c r=\"D2\" s=\"4\"/><c r=\"E2\" s=\"4\"/><c r=\"F2\" s=\"4\"/><c r=\"G2\" s=\"5\"/><\/row><row r=\"3\" customFormat=\"false\" ht=\"20.25\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><c r=\"A3\" s=\"6\"/><c r=\"B3\" s=\"7\" t=\"s\"><v>1<\/v><\/c><c r=\"C3\" s=\"7\"/><c r=\"D3\" s=\"7\"/><c r=\"E3\" s=\"7\"/><c r=\"F3\" s=\"7\"/><c r=\"G3\" s=\"7\"/><\/row><row r=\"4\" customFormat=\"false\" ht=\"20.25\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><c r=\"A4\" s=\"6\"/><c r=\"B4\" s=\"8\" t=\"s\"><v>2<\/v><\/c><c r=\"C4\" s=\"8\"/><c r=\"D4\" s=\"8\"/><c r=\"E4\" s=\"8\"/><c r=\"F4\" s=\"8\"/><c r=\"G4\" s=\"9\"/><\/row><row r=\"5\" customFormat=\"false\" ht=\"20.25\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><c r=\"A5\" s=\"6\"/><c r=\"B5\" s=\"8\"/><c r=\"C5\" s=\"6\"/><c r=\"F5\" s=\"6\"/><c r=\"G5\" s=\"9\"/><\/row><row r=\"6\" customFormat=\"false\" ht=\"20.25\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><c r=\"A6\" s=\"10\"/><c r=\"B6\" s=\"11\" t=\"s\"><v>3<\/v><\/c><c r=\"C6\" s=\"12\"/><c r=\"F6\" s=\"13\"/><c r=\"G6\" s=\"14\"/><\/row><row r=\"7\" customFormat=\"false\" ht=\"18.75\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><c r=\"A7\" s=\"10\"/><c r=\"B7\" s=\"11\" t=\"s\"><v>4<\/v><\/c><c r=\"C7\" s=\"12\"/><c r=\"F7\" s=\"13\"/><c r=\"G7\" s=\"14\"/><\/row><row r=\"8\" customFormat=\"false\" ht=\"18\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><c r=\"A8\" s=\"10\"/><c r=\"B8\" s=\"11\" t=\"s\"><v>5<\/v><\/c><c r=\"C8\" s=\"12\"/><c r=\"F8\" s=\"13\"/><c r=\"G8\" s=\"14\"/><\/row><row r=\"9\" customFormat=\"false\" ht=\"19.5\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><c r=\"A9\" s=\"10\"/><c r=\"B9\" s=\"11\" t=\"s\"><v>6<\/v><\/c><c r=\"C9\" s=\"15\"/><c r=\"F9\" s=\"16\"/><c r=\"G9\" s=\"14\"/><\/row><row r=\"10\" customFormat=\"false\" ht=\"30\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><c r=\"A10\" s=\"17\"/><c r=\"B10\" s=\"18\" t=\"s\"><v>7<\/v><\/c><c r=\"C10\" s=\"18\" t=\"s\"><v>8<\/v><\/c><c r=\"D10\" s=\"18\" t=\"s\"><v>9<\/v><\/c><c r=\"E10\" s=\"18\" t=\"s\"><v>10<\/v><\/c><c r=\"F10\" s=\"18\" t=\"s\"><v>11<\/v><\/c><c r=\"G10\" s=\"14\"/><\/row><row r=\"11\" customFormat=\"false\" ht=\"12.75\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><c r=\"A11\" s=\"2\"/><c r=\"B11\" s=\"19\"/><c r=\"C11\" s=\"16\"/><c r=\"D11\" s=\"20\"/><c r=\"E11\" s=\"20\"/><c r=\"F11\" s=\"21\" t=\"str\"><f aca=\"false\">IF(OR($D11=&quot;&quot;,$E11=&quot;&quot;),&quot;&quot;,$E11-$D11)<\/f><v><\/v><\/c><c r=\"G11\" s=\"22\"/><\/row><row r=\"12\" customFormat=\"false\" ht=\"12.75\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><c r=\"A12\" s=\"2\"/><c r=\"B12\" s=\"19\"/><c r=\"C12\" s=\"16\"/><c r=\"D12\" s=\"20\"/><c r=\"E12\" s=\"20\"/><c r=\"F12\" s=\"21\" t=\"str\"><f aca=\"false\">IF(OR($D12=&quot;&quot;,$E12=&quot;&quot;),&quot;&quot;,$E12-$D12)<\/f><v><\/v><\/c><c r=\"G12\" s=\"22\"/><\/row><row r=\"13\" customFormat=\"false\" ht=\"12.75\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><c r=\"A13\" s=\"2\"/><c r=\"B13\" s=\"19\"/><c r=\"C13\" s=\"16\"/><c r=\"D13\" s=\"20\"/><c r=\"E13\" s=\"20\"/><c r=\"F13\" s=\"21\" t=\"str\"><f aca=\"false\">IF(OR($D13=&quot;&quot;,$E13=&quot;&quot;),&quot;&quot;,$E13-$D13)<\/f><v><\/v><\/c><c r=\"G13\" s=\"22\"/><\/row><row r=\"14\" customFormat=\"false\" ht=\"12.75\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><c r=\"A14\" s=\"2\"/><c r=\"B14\" s=\"19\"/><c r=\"C14\" s=\"16\"/><c r=\"D14\" s=\"20\"/><c r=\"E14\" s=\"20\"/><c r=\"F14\" s=\"21\" t=\"str\"><f aca=\"false\">IF(OR($D14=&quot;&quot;,$E14=&quot;&quot;),&quot;&quot;,$E14-$D14)<\/f><v><\/v><\/c><c r=\"G14\" s=\"22\"/><\/row><row r=\"15\" customFormat=\"false\" ht=\"12.75\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><c r=\"A15\" s=\"2\"/><c r=\"B15\" s=\"19\"/><c r=\"C15\" s=\"16\"/><c r=\"D15\" s=\"20\"/><c r=\"E15\" s=\"20\"/><c r=\"F15\" s=\"21\" t=\"str\"><f aca=\"false\">IF(OR($D15=&quot;&quot;,$E15=&quot;&quot;),&quot;&quot;,$E15-$D15)<\/f><v><\/v><\/c><c r=\"G15\" s=\"22\"/><\/row><row r=\"16\" customFormat=\"false\" ht=\"12.75\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><c r=\"A16\" s=\"2\"/><c r=\"B16\" s=\"19\"/><c r=\"C16\" s=\"16\"/><c r=\"D16\" s=\"20\"/><c r=\"E16\" s=\"20\"/><c r=\"F16\" s=\"21\" t=\"str\"><f aca=\"false\">IF(OR($D16=&quot;&quot;,$E16=&quot;&quot;),&quot;&quot;,$E16-$D16)<\/f><v><\/v><\/c><c r=\"G16\" s=\"22\"/><\/row><row r=\"17\" customFormat=\"false\" ht=\"12.75\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><c r=\"A17\" s=\"23\"/><c r=\"B17\" s=\"19\"/><c r=\"C17\" s=\"16\"/><c r=\"D17\" s=\"20\"/><c r=\"E17\" s=\"20\"/><c r=\"F17\" s=\"21\" t=\"str\"><f aca=\"false\">IF(OR($D17=&quot;&quot;,$E17=&quot;&quot;),&quot;&quot;,$E17-$D17)<\/f><v><\/v><\/c><c r=\"G17\" s=\"22\"/><\/row><row r=\"18\" customFormat=\"false\" ht=\"12.75\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><c r=\"A18\" s=\"23\"/><c r=\"B18\" s=\"19\"/><c r=\"C18\" s=\"16\"/><c r=\"D18\" s=\"20\"/><c r=\"E18\" s=\"20\"/><c r=\"F18\" s=\"21\" t=\"str\"><f aca=\"false\">IF(OR($D18=&quot;&quot;,$E18=&quot;&quot;),&quot;&quot;,$E18-$D18)<\/f><v><\/v><\/c><c r=\"G18\" s=\"22\"/><\/row><row r=\"19\" customFormat=\"false\" ht=\"12.75\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><c r=\"A19\" s=\"23\"/><c r=\"B19\" s=\"19\"/><c r=\"C19\" s=\"16\"/><c r=\"D19\" s=\"20\"/><c r=\"E19\" s=\"20\"/><c r=\"F19\" s=\"21\" t=\"str\"><f aca=\"false\">IF(OR($D19=&quot;&quot;,$E19=&quot;&quot;),&quot;&quot;,$E19-$D19)<\/f><v><\/v><\/c><c r=\"G19\" s=\"22\"/><\/row><row r=\"20\" customFormat=\"false\" ht=\"12.75\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><c r=\"A20\" s=\"23\"/><c r=\"B20\" s=\"19\"/><c r=\"C20\" s=\"16\"/><c r=\"D20\" s=\"20\"/><c r=\"E20\" s=\"20\"/><c r=\"F20\" s=\"21\" t=\"str\"><f aca=\"false\">IF(OR($D20=&quot;&quot;,$E20=&quot;&quot;),&quot;&quot;,$E20-$D20)<\/f><v><\/v><\/c><c r=\"G20\" s=\"22\"/><\/row><row r=\"21\" customFormat=\"false\" ht=\"12.75\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><c r=\"A21\" s=\"23\"/><c r=\"B21\" s=\"19\"/><c r=\"C21\" s=\"16\"/><c r=\"D21\" s=\"20\"/><c r=\"E21\" s=\"20\"/><c r=\"F21\" s=\"21\" t=\"str\"><f aca=\"false\">IF(OR($D21=&quot;&quot;,$E21=&quot;&quot;),&quot;&quot;,$E21-$D21)<\/f><v><\/v><\/c><c r=\"G21\" s=\"22\"/><\/row><row r=\"22\" customFormat=\"false\" ht=\"12.75\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><c r=\"A22\" s=\"23\"/><c r=\"B22\" s=\"19\"/><c r=\"C22\" s=\"16\"/><c r=\"D22\" s=\"20\"/><c r=\"E22\" s=\"20\"/><c r=\"F22\" s=\"21\" t=\"str\"><f aca=\"false\">IF(OR($D22=&quot;&quot;,$E22=&quot;&quot;),&quot;&quot;,$E22-$D22)<\/f><v><\/v><\/c><c r=\"G22\" s=\"22\"/><\/row><row r=\"23\" customFormat=\"false\" ht=\"12.75\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><c r=\"A23\" s=\"23\"/><c r=\"B23\" s=\"19\"/><c r=\"C23\" s=\"16\"/><c r=\"D23\" s=\"20\"/><c r=\"E23\" s=\"20\"/><c r=\"F23\" s=\"21\" t=\"str\"><f aca=\"false\">IF(OR($D23=&quot;&quot;,$E23=&quot;&quot;),&quot;&quot;,$E23-$D23)<\/f><v><\/v><\/c><c r=\"G23\" s=\"22\"/><\/row><row r=\"24\" customFormat=\"false\" ht=\"12.75\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><c r=\"A24\" s=\"23\"/><c r=\"B24\" s=\"19\"/><c r=\"C24\" s=\"16\"/><c r=\"D24\" s=\"20\"/><c r=\"E24\" s=\"20\"/><c r=\"F24\" s=\"21\" t=\"str\"><f aca=\"false\">IF(OR($D24=&quot;&quot;,$E24=&quot;&quot;),&quot;&quot;,$E24-$D24)<\/f><v><\/v><\/c><c r=\"G24\" s=\"22\"/><\/row><row r=\"25\" customFormat=\"false\" ht=\"12.75\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><c r=\"A25\" s=\"23\"/><c r=\"B25\" s=\"19\"/><c r=\"C25\" s=\"16\"/><c r=\"D25\" s=\"20\"/><c r=\"E25\" s=\"20\"/><c r=\"F25\" s=\"21\" t=\"str\"><f aca=\"false\">IF(OR($D25=&quot;&quot;,$E25=&quot;&quot;),&quot;&quot;,$E25-$D25)<\/f><v><\/v><\/c><c r=\"G25\" s=\"22\"/><\/row><row r=\"26\" customFormat=\"false\" ht=\"12.75\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><c r=\"A26\" s=\"23\"/><c r=\"B26\" s=\"19\"/><c r=\"C26\" s=\"16\"/><c r=\"D26\" s=\"20\"/><c r=\"E26\" s=\"20\"/><c r=\"F26\" s=\"21\" t=\"str\"><f aca=\"false\">IF(OR($D26=&quot;&quot;,$E26=&quot;&quot;),&quot;&quot;,$E26-$D26)<\/f><v><\/v><\/c><c r=\"G26\" s=\"22\"/><\/row><row r=\"27\" customFormat=\"false\" ht=\"12.75\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><c r=\"A27\" s=\"23\"/><c r=\"B27\" s=\"19\"/><c r=\"C27\" s=\"16\"/><c r=\"D27\" s=\"20\"/><c r=\"E27\" s=\"20\"/><c r=\"F27\" s=\"21\" t=\"str\"><f aca=\"false\">IF(OR($D27=&quot;&quot;,$E27=&quot;&quot;),&quot;&quot;,$E27-$D27)<\/f><v><\/v><\/c><c r=\"G27\" s=\"22\"/><\/row><row r=\"28\" customFormat=\"false\" ht=\"18\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><c r=\"A28\" s=\"24\"/><c r=\"B28\" s=\"25\"/><c r=\"C28\" s=\"26\" t=\"s\"><v>12<\/v><\/c><c r=\"D28\" s=\"26\"/><c r=\"E28\" s=\"26\"/><c r=\"F28\" s=\"21\" t=\"n\"><f aca=\"false\">SUM(F11:F27)<\/f><v>0<\/v><\/c><c r=\"G28\" s=\"22\"/><\/row><row r=\"29\" customFormat=\"false\" ht=\"18\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><c r=\"A29\" s=\"24\"/><c r=\"B29\" s=\"25\"/><c r=\"C29\" s=\"27\" t=\"s\"><v>13<\/v><\/c><c r=\"D29\" s=\"27\"/><c r=\"E29\" s=\"27\"/><c r=\"F29\" s=\"28\" t=\"n\"><f aca=\"false\">(F28*0.725)<\/f><v>0<\/v><\/c><c r=\"G29\" s=\"22\"/><\/row><row r=\"30\" customFormat=\"false\" ht=\"18\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><c r=\"A30\" s=\"24\"/><c r=\"B30\" s=\"29\"/><c r=\"C30\" s=\"30\"/><c r=\"F30\" s=\"31\"/><c r=\"G30\" s=\"22\"/><\/row><row r=\"31\" customFormat=\"false\" ht=\"23.25\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><c r=\"A31\" s=\"24\"/><c r=\"B31\" s=\"29\"/><c r=\"C31\" s=\"32\" t=\"s\"><v>14<\/v><\/c><c r=\"F31\" s=\"31\" t=\"s\"><v>15<\/v><\/c><c r=\"G31\" s=\"22\"/><\/row><row r=\"32\" customFormat=\"false\" ht=\"4.5\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><c r=\"A32\" s=\"24\"/><c r=\"B32\" s=\"29\"/><c r=\"C32\" s=\"33\"/><c r=\"F32\" s=\"31\"/><c r=\"G32\" s=\"22\"/><\/row><row r=\"33\" customFormat=\"false\" ht=\"20.25\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><c r=\"A33\" s=\"34\"/><c r=\"B33\" s=\"35\" t=\"s\"><v>16<\/v><\/c><c r=\"C33\" s=\"35\"/><c r=\"D33\" s=\"35\"/><c r=\"E33\" s=\"35\"/><c r=\"F33\" s=\"35\"/><c r=\"G33\" s=\"22\"/><\/row><row r=\"34\" customFormat=\"false\" ht=\"20.25\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><c r=\"A34\" s=\"36\"/><c r=\"B34\" s=\"37\" t=\"s\"><v>17<\/v><\/c><c r=\"C34\" s=\"37\"/><c r=\"D34\" s=\"37\"/><c r=\"E34\" s=\"37\"/><c r=\"F34\" s=\"37\"/><c r=\"G34\" s=\"22\"/><\/row><row r=\"35\" customFormat=\"false\" ht=\"20.25\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><c r=\"A35\" s=\"2\"/><c r=\"B35\" s=\"38\"/><c r=\"C35\" s=\"2\"/><c r=\"F35\" s=\"2\"/><c r=\"G35\" s=\"22\"/><\/row><row r=\"36\" customFormat=\"false\" ht=\"18.75\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><c r=\"A36\" s=\"39\"/><c r=\"B36\" s=\"40\" t=\"s\"><v>18<\/v><\/c><c r=\"C36\" s=\"41\" t=\"s\"><v>19<\/v><\/c><c r=\"G36\" s=\"14\"/><\/row><row r=\"37\" customFormat=\"false\" ht=\"19.5\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><c r=\"A37\" s=\"39\"/><c r=\"B37\" s=\"40\" t=\"s\"><v>18<\/v><\/c><c r=\"C37\" s=\"41\" t=\"s\"><v>20<\/v><\/c><c r=\"G37\" s=\"14\"/><\/row><row r=\"38\" customFormat=\"false\" ht=\"19.5\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><c r=\"A38\" s=\"39\"/><c r=\"B38\" s=\"40\" t=\"s\"><v>21<\/v><\/c><c r=\"C38\" s=\"41\" t=\"s\"><v>22<\/v><\/c><c r=\"G38\" s=\"14\"/><\/row><row r=\"39\" customFormat=\"false\" ht=\"13.5\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><c r=\"A39\" s=\"3\"/><c r=\"B39\" s=\"42\"/><c r=\"C39\" s=\"43\"/><c r=\"F39\" s=\"43\"/><c r=\"G39\" s=\"44\"/><\/row><row r=\"40\" customFormat=\"false\" ht=\"12.75\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><\/row><row r=\"41\" customFormat=\"false\" ht=\"12.75\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><\/row><row r=\"42\" customFormat=\"false\" ht=\"12.75\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><\/row><row r=\"43\" customFormat=\"false\" ht=\"12.75\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><\/row><row r=\"44\" customFormat=\"false\" ht=\"12.75\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><c r=\"A44\" s=\"3\"/><c r=\"B44\" s=\"3\"/><\/row><\/sheetData><mergeCells count=\"7\"><mergeCell ref=\"B2:F2\"/><mergeCell ref=\"B3:G3\"/><mergeCell ref=\"B4:F4\"/><mergeCell ref=\"C28:E28\"/><mergeCell ref=\"C29:E29\"/><mergeCell ref=\"B33:F33\"/><mergeCell ref=\"B34:F34\"/><\/mergeCells><printOptions headings=\"false\" gridLines=\"false\" gridLinesSet=\"true\" horizontalCentered=\"false\" verticalCentered=\"false\"/><pageMargins left=\"0.75\" right=\"0.75\" top=\"1\" bottom=\"1\" header=\"0.511811023622047\" footer=\"0.511811023622047\"/><pageSetup paperSize=\"1\" scale=\"100\" fitToWidth=\"1\" fitToHeight=\"1\" pageOrder=\"downThenOver\" orientation=\"portrait\" blackAndWhite=\"false\" draft=\"false\" cellComments=\"none\" horizontalDpi=\"300\" verticalDpi=\"300\" copies=\"1\"/><headerFooter differentFirst=\"false\" differentOddEven=\"false\"><oddHeader><\/oddHeader><oddFooter><\/oddFooter><\/headerFooter><\/worksheet>","xl/worksheets/sheet3.xml":"<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\" xmlns:xdr=\"http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing\" xmlns:x14=\"http://schemas.microsoft.com/office/spreadsheetml/2009/9/main\" xmlns:xr2=\"http://schemas.microsoft.com/office/spreadsheetml/2015/revision2\" xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\"><sheetPr filterMode=\"false\"><pageSetUpPr fitToPage=\"true\"/><\/sheetPr><dimension ref=\"A1:G44\"/><sheetViews><sheetView showFormulas=\"false\" showGridLines=\"true\" showRowColHeaders=\"true\" showZeros=\"true\" rightToLeft=\"false\" tabSelected=\"false\" showOutlineSymbols=\"true\" defaultGridColor=\"true\" view=\"normal\" topLeftCell=\"A1\" colorId=\"64\" zoomScale=\"100\" zoomScaleNormal=\"100\" zoomScalePageLayoutView=\"100\" workbookViewId=\"0\"><selection pane=\"topLeft\" activeCell=\"A1\" activeCellId=\"0\" sqref=\"A1\"/><\/sheetView><\/sheetViews><sheetFormatPr defaultColWidth=\"8.6796875\" defaultRowHeight=\"15\" zeroHeight=\"false\" outlineLevelRow=\"0\" outlineLevelCol=\"0\"><\/sheetFormatPr><cols><col collapsed=\"false\" customWidth=\"true\" hidden=\"false\" outlineLevel=\"0\" max=\"1\" min=\"1\" style=\"1\" width=\"3\"/><col collapsed=\"false\" customWidth=\"true\" hidden=\"false\" outlineLevel=\"0\" max=\"2\" min=\"2\" style=\"1\" width=\"19.63\"/><col collapsed=\"false\" customWidth=\"true\" hidden=\"false\" outlineLevel=\"0\" max=\"3\" min=\"3\" style=\"1\" width=\"34\"/><col collapsed=\"false\" customWidth=\"true\" hidden=\"false\" outlineLevel=\"0\" max=\"5\" min=\"4\" style=\"1\" width=\"12.5\"/><col collapsed=\"false\" customWidth=\"true\" hidden=\"false\" outlineLevel=\"0\" max=\"6\" min=\"6\" style=\"1\" width=\"13.5\"/><col collapsed=\"false\" customWidth=\"true\" hidden=\"false\" outlineLevel=\"0\" max=\"7\" min=\"7\" style=\"1\" width=\"6\"/><\/cols><sheetData><row r=\"1\" customFormat=\"false\" ht=\"12.75\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><c r=\"A1\" s=\"2\"/><c r=\"B1\" s=\"2\"/><c r=\"C1\" s=\"2\"/><c r=\"F1\" s=\"2\"/><c r=\"G1\" s=\"3\"/><\/row><row r=\"2\" customFormat=\"false\" ht=\"12.75\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><c r=\"A2\" s=\"2\"/><c r=\"B2\" s=\"4\" t=\"s\"><v>0<\/v><\/c><c r=\"C2\" s=\"4\"/><c r=\"D2\" s=\"4\"/><c r=\"E2\" s=\"4\"/><c r=\"F2\" s=\"4\"/><c r=\"G2\" s=\"5\"/><\/row><row r=\"3\" customFormat=\"false\" ht=\"20.25\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><c r=\"A3\" s=\"6\"/><c r=\"B3\" s=\"7\" t=\"s\"><v>1<\/v><\/c><c r=\"C3\" s=\"7\"/><c r=\"D3\" s=\"7\"/><c r=\"E3\" s=\"7\"/><c r=\"F3\" s=\"7\"/><c r=\"G3\" s=\"7\"/><\/row><row r=\"4\" customFormat=\"false\" ht=\"20.25\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><c r=\"A4\" s=\"6\"/><c r=\"B4\" s=\"8\" t=\"s\"><v>2<\/v><\/c><c r=\"C4\" s=\"8\"/><c r=\"D4\" s=\"8\"/><c r=\"E4\" s=\"8\"/><c r=\"F4\" s=\"8\"/><c r=\"G4\" s=\"9\"/><\/row><row r=\"5\" customFormat=\"false\" ht=\"20.25\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><c r=\"A5\" s=\"6\"/><c r=\"B5\" s=\"8\"/><c r=\"C5\" s=\"6\"/><c r=\"F5\" s=\"6\"/><c r=\"G5\" s=\"9\"/><\/row><row r=\"6\" customFormat=\"false\" ht=\"20.25\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><c r=\"A6\" s=\"10\"/><c r=\"B6\" s=\"11\" t=\"s\"><v>3<\/v><\/c><c r=\"C6\" s=\"12\"/><c r=\"F6\" s=\"13\"/><c r=\"G6\" s=\"14\"/><\/row><row r=\"7\" customFormat=\"false\" ht=\"18.75\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><c r=\"A7\" s=\"10\"/><c r=\"B7\" s=\"11\" t=\"s\"><v>4<\/v><\/c><c r=\"C7\" s=\"12\"/><c r=\"F7\" s=\"13\"/><c r=\"G7\" s=\"14\"/><\/row><row r=\"8\" customFormat=\"false\" ht=\"18\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><c r=\"A8\" s=\"10\"/><c r=\"B8\" s=\"11\" t=\"s\"><v>5<\/v><\/c><c r=\"C8\" s=\"12\"/><c r=\"F8\" s=\"13\"/><c r=\"G8\" s=\"14\"/><\/row><row r=\"9\" customFormat=\"false\" ht=\"19.5\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><c r=\"A9\" s=\"10\"/><c r=\"B9\" s=\"11\" t=\"s\"><v>6<\/v><\/c><c r=\"C9\" s=\"15\"/><c r=\"F9\" s=\"16\"/><c r=\"G9\" s=\"14\"/><\/row><row r=\"10\" customFormat=\"false\" ht=\"30\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><c r=\"A10\" s=\"17\"/><c r=\"B10\" s=\"18\" t=\"s\"><v>7<\/v><\/c><c r=\"C10\" s=\"18\" t=\"s\"><v>8<\/v><\/c><c r=\"D10\" s=\"18\" t=\"s\"><v>9<\/v><\/c><c r=\"E10\" s=\"18\" t=\"s\"><v>10<\/v><\/c><c r=\"F10\" s=\"18\" t=\"s\"><v>11<\/v><\/c><c r=\"G10\" s=\"14\"/><\/row><row r=\"11\" customFormat=\"false\" ht=\"12.75\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><c r=\"A11\" s=\"2\"/><c r=\"B11\" s=\"19\"/><c r=\"C11\" s=\"16\"/><c r=\"D11\" s=\"20\"/><c r=\"E11\" s=\"20\"/><c r=\"F11\" s=\"21\" t=\"str\"><f aca=\"false\">IF(OR($D11=&quot;&quot;,$E11=&quot;&quot;),&quot;&quot;,$E11-$D11)<\/f><v><\/v><\/c><c r=\"G11\" s=\"22\"/><\/row><row r=\"12\" customFormat=\"false\" ht=\"12.75\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><c r=\"A12\" s=\"2\"/><c r=\"B12\" s=\"19\"/><c r=\"C12\" s=\"16\"/><c r=\"D12\" s=\"20\"/><c r=\"E12\" s=\"20\"/><c r=\"F12\" s=\"21\" t=\"str\"><f aca=\"false\">IF(OR($D12=&quot;&quot;,$E12=&quot;&quot;),&quot;&quot;,$E12-$D12)<\/f><v><\/v><\/c><c r=\"G12\" s=\"22\"/><\/row><row r=\"13\" customFormat=\"false\" ht=\"12.75\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><c r=\"A13\" s=\"2\"/><c r=\"B13\" s=\"19\"/><c r=\"C13\" s=\"16\"/><c r=\"D13\" s=\"20\"/><c r=\"E13\" s=\"20\"/><c r=\"F13\" s=\"21\" t=\"str\"><f aca=\"false\">IF(OR($D13=&quot;&quot;,$E13=&quot;&quot;),&quot;&quot;,$E13-$D13)<\/f><v><\/v><\/c><c r=\"G13\" s=\"22\"/><\/row><row r=\"14\" customFormat=\"false\" ht=\"12.75\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><c r=\"A14\" s=\"2\"/><c r=\"B14\" s=\"19\"/><c r=\"C14\" s=\"16\"/><c r=\"D14\" s=\"20\"/><c r=\"E14\" s=\"20\"/><c r=\"F14\" s=\"21\" t=\"str\"><f aca=\"false\">IF(OR($D14=&quot;&quot;,$E14=&quot;&quot;),&quot;&quot;,$E14-$D14)<\/f><v><\/v><\/c><c r=\"G14\" s=\"22\"/><\/row><row r=\"15\" customFormat=\"false\" ht=\"12.75\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><c r=\"A15\" s=\"2\"/><c r=\"B15\" s=\"19\"/><c r=\"C15\" s=\"16\"/><c r=\"D15\" s=\"20\"/><c r=\"E15\" s=\"20\"/><c r=\"F15\" s=\"21\" t=\"str\"><f aca=\"false\">IF(OR($D15=&quot;&quot;,$E15=&quot;&quot;),&quot;&quot;,$E15-$D15)<\/f><v><\/v><\/c><c r=\"G15\" s=\"22\"/><\/row><row r=\"16\" customFormat=\"false\" ht=\"12.75\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><c r=\"A16\" s=\"2\"/><c r=\"B16\" s=\"19\"/><c r=\"C16\" s=\"16\"/><c r=\"D16\" s=\"20\"/><c r=\"E16\" s=\"20\"/><c r=\"F16\" s=\"21\" t=\"str\"><f aca=\"false\">IF(OR($D16=&quot;&quot;,$E16=&quot;&quot;),&quot;&quot;,$E16-$D16)<\/f><v><\/v><\/c><c r=\"G16\" s=\"22\"/><\/row><row r=\"17\" customFormat=\"false\" ht=\"12.75\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><c r=\"A17\" s=\"23\"/><c r=\"B17\" s=\"19\"/><c r=\"C17\" s=\"16\"/><c r=\"D17\" s=\"20\"/><c r=\"E17\" s=\"20\"/><c r=\"F17\" s=\"21\" t=\"str\"><f aca=\"false\">IF(OR($D17=&quot;&quot;,$E17=&quot;&quot;),&quot;&quot;,$E17-$D17)<\/f><v><\/v><\/c><c r=\"G17\" s=\"22\"/><\/row><row r=\"18\" customFormat=\"false\" ht=\"12.75\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><c r=\"A18\" s=\"23\"/><c r=\"B18\" s=\"19\"/><c r=\"C18\" s=\"16\"/><c r=\"D18\" s=\"20\"/><c r=\"E18\" s=\"20\"/><c r=\"F18\" s=\"21\" t=\"str\"><f aca=\"false\">IF(OR($D18=&quot;&quot;,$E18=&quot;&quot;),&quot;&quot;,$E18-$D18)<\/f><v><\/v><\/c><c r=\"G18\" s=\"22\"/><\/row><row r=\"19\" customFormat=\"false\" ht=\"12.75\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><c r=\"A19\" s=\"23\"/><c r=\"B19\" s=\"19\"/><c r=\"C19\" s=\"16\"/><c r=\"D19\" s=\"20\"/><c r=\"E19\" s=\"20\"/><c r=\"F19\" s=\"21\" t=\"str\"><f aca=\"false\">IF(OR($D19=&quot;&quot;,$E19=&quot;&quot;),&quot;&quot;,$E19-$D19)<\/f><v><\/v><\/c><c r=\"G19\" s=\"22\"/><\/row><row r=\"20\" customFormat=\"false\" ht=\"12.75\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><c r=\"A20\" s=\"23\"/><c r=\"B20\" s=\"19\"/><c r=\"C20\" s=\"16\"/><c r=\"D20\" s=\"20\"/><c r=\"E20\" s=\"20\"/><c r=\"F20\" s=\"21\" t=\"str\"><f aca=\"false\">IF(OR($D20=&quot;&quot;,$E20=&quot;&quot;),&quot;&quot;,$E20-$D20)<\/f><v><\/v><\/c><c r=\"G20\" s=\"22\"/><\/row><row r=\"21\" customFormat=\"false\" ht=\"12.75\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><c r=\"A21\" s=\"23\"/><c r=\"B21\" s=\"19\"/><c r=\"C21\" s=\"16\"/><c r=\"D21\" s=\"20\"/><c r=\"E21\" s=\"20\"/><c r=\"F21\" s=\"21\" t=\"str\"><f aca=\"false\">IF(OR($D21=&quot;&quot;,$E21=&quot;&quot;),&quot;&quot;,$E21-$D21)<\/f><v><\/v><\/c><c r=\"G21\" s=\"22\"/><\/row><row r=\"22\" customFormat=\"false\" ht=\"12.75\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><c r=\"A22\" s=\"23\"/><c r=\"B22\" s=\"19\"/><c r=\"C22\" s=\"16\"/><c r=\"D22\" s=\"20\"/><c r=\"E22\" s=\"20\"/><c r=\"F22\" s=\"21\" t=\"str\"><f aca=\"false\">IF(OR($D22=&quot;&quot;,$E22=&quot;&quot;),&quot;&quot;,$E22-$D22)<\/f><v><\/v><\/c><c r=\"G22\" s=\"22\"/><\/row><row r=\"23\" customFormat=\"false\" ht=\"12.75\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><c r=\"A23\" s=\"23\"/><c r=\"B23\" s=\"19\"/><c r=\"C23\" s=\"16\"/><c r=\"D23\" s=\"20\"/><c r=\"E23\" s=\"20\"/><c r=\"F23\" s=\"21\" t=\"str\"><f aca=\"false\">IF(OR($D23=&quot;&quot;,$E23=&quot;&quot;),&quot;&quot;,$E23-$D23)<\/f><v><\/v><\/c><c r=\"G23\" s=\"22\"/><\/row><row r=\"24\" customFormat=\"false\" ht=\"12.75\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><c r=\"A24\" s=\"23\"/><c r=\"B24\" s=\"19\"/><c r=\"C24\" s=\"16\"/><c r=\"D24\" s=\"20\"/><c r=\"E24\" s=\"20\"/><c r=\"F24\" s=\"21\" t=\"str\"><f aca=\"false\">IF(OR($D24=&quot;&quot;,$E24=&quot;&quot;),&quot;&quot;,$E24-$D24)<\/f><v><\/v><\/c><c r=\"G24\" s=\"22\"/><\/row><row r=\"25\" customFormat=\"false\" ht=\"12.75\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><c r=\"A25\" s=\"23\"/><c r=\"B25\" s=\"19\"/><c r=\"C25\" s=\"16\"/><c r=\"D25\" s=\"20\"/><c r=\"E25\" s=\"20\"/><c r=\"F25\" s=\"21\" t=\"str\"><f aca=\"false\">IF(OR($D25=&quot;&quot;,$E25=&quot;&quot;),&quot;&quot;,$E25-$D25)<\/f><v><\/v><\/c><c r=\"G25\" s=\"22\"/><\/row><row r=\"26\" customFormat=\"false\" ht=\"12.75\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><c r=\"A26\" s=\"23\"/><c r=\"B26\" s=\"19\"/><c r=\"C26\" s=\"16\"/><c r=\"D26\" s=\"20\"/><c r=\"E26\" s=\"20\"/><c r=\"F26\" s=\"21\" t=\"str\"><f aca=\"false\">IF(OR($D26=&quot;&quot;,$E26=&quot;&quot;),&quot;&quot;,$E26-$D26)<\/f><v><\/v><\/c><c r=\"G26\" s=\"22\"/><\/row><row r=\"27\" customFormat=\"false\" ht=\"12.75\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><c r=\"A27\" s=\"23\"/><c r=\"B27\" s=\"19\"/><c r=\"C27\" s=\"16\"/><c r=\"D27\" s=\"20\"/><c r=\"E27\" s=\"20\"/><c r=\"F27\" s=\"21\" t=\"str\"><f aca=\"false\">IF(OR($D27=&quot;&quot;,$E27=&quot;&quot;),&quot;&quot;,$E27-$D27)<\/f><v><\/v><\/c><c r=\"G27\" s=\"22\"/><\/row><row r=\"28\" customFormat=\"false\" ht=\"18\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><c r=\"A28\" s=\"24\"/><c r=\"B28\" s=\"25\"/><c r=\"C28\" s=\"26\" t=\"s\"><v>12<\/v><\/c><c r=\"D28\" s=\"26\"/><c r=\"E28\" s=\"26\"/><c r=\"F28\" s=\"21\" t=\"n\"><f aca=\"false\">SUM(F11:F27)<\/f><v>0<\/v><\/c><c r=\"G28\" s=\"22\"/><\/row><row r=\"29\" customFormat=\"false\" ht=\"18\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><c r=\"A29\" s=\"24\"/><c r=\"B29\" s=\"25\"/><c r=\"C29\" s=\"27\" t=\"s\"><v>13<\/v><\/c><c r=\"D29\" s=\"27\"/><c r=\"E29\" s=\"27\"/><c r=\"F29\" s=\"28\" t=\"n\"><f aca=\"false\">(F28*0.725)<\/f><v>0<\/v><\/c><c r=\"G29\" s=\"22\"/><\/row><row r=\"30\" customFormat=\"false\" ht=\"18\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><c r=\"A30\" s=\"24\"/><c r=\"B30\" s=\"29\"/><c r=\"C30\" s=\"30\"/><c r=\"F30\" s=\"31\"/><c r=\"G30\" s=\"22\"/><\/row><row r=\"31\" customFormat=\"false\" ht=\"23.25\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><c r=\"A31\" s=\"24\"/><c r=\"B31\" s=\"29\"/><c r=\"C31\" s=\"32\" t=\"s\"><v>14<\/v><\/c><c r=\"F31\" s=\"31\" t=\"s\"><v>15<\/v><\/c><c r=\"G31\" s=\"22\"/><\/row><row r=\"32\" customFormat=\"false\" ht=\"4.5\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><c r=\"A32\" s=\"24\"/><c r=\"B32\" s=\"29\"/><c r=\"C32\" s=\"33\"/><c r=\"F32\" s=\"31\"/><c r=\"G32\" s=\"22\"/><\/row><row r=\"33\" customFormat=\"false\" ht=\"20.25\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><c r=\"A33\" s=\"34\"/><c r=\"B33\" s=\"35\" t=\"s\"><v>16<\/v><\/c><c r=\"C33\" s=\"35\"/><c r=\"D33\" s=\"35\"/><c r=\"E33\" s=\"35\"/><c r=\"F33\" s=\"35\"/><c r=\"G33\" s=\"22\"/><\/row><row r=\"34\" customFormat=\"false\" ht=\"20.25\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><c r=\"A34\" s=\"36\"/><c r=\"B34\" s=\"37\" t=\"s\"><v>17<\/v><\/c><c r=\"C34\" s=\"37\"/><c r=\"D34\" s=\"37\"/><c r=\"E34\" s=\"37\"/><c r=\"F34\" s=\"37\"/><c r=\"G34\" s=\"22\"/><\/row><row r=\"35\" customFormat=\"false\" ht=\"20.25\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><c r=\"A35\" s=\"2\"/><c r=\"B35\" s=\"38\"/><c r=\"C35\" s=\"2\"/><c r=\"F35\" s=\"2\"/><c r=\"G35\" s=\"22\"/><\/row><row r=\"36\" customFormat=\"false\" ht=\"18.75\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><c r=\"A36\" s=\"39\"/><c r=\"B36\" s=\"40\" t=\"s\"><v>18<\/v><\/c><c r=\"C36\" s=\"41\" t=\"s\"><v>19<\/v><\/c><c r=\"G36\" s=\"14\"/><\/row><row r=\"37\" customFormat=\"false\" ht=\"19.5\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><c r=\"A37\" s=\"39\"/><c r=\"B37\" s=\"40\" t=\"s\"><v>18<\/v><\/c><c r=\"C37\" s=\"41\" t=\"s\"><v>20<\/v><\/c><c r=\"G37\" s=\"14\"/><\/row><row r=\"38\" customFormat=\"false\" ht=\"19.5\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><c r=\"A38\" s=\"39\"/><c r=\"B38\" s=\"40\" t=\"s\"><v>21<\/v><\/c><c r=\"C38\" s=\"41\" t=\"s\"><v>22<\/v><\/c><c r=\"G38\" s=\"14\"/><\/row><row r=\"39\" customFormat=\"false\" ht=\"13.5\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><c r=\"A39\" s=\"3\"/><c r=\"B39\" s=\"42\"/><c r=\"C39\" s=\"43\"/><c r=\"F39\" s=\"43\"/><c r=\"G39\" s=\"44\"/><\/row><row r=\"40\" customFormat=\"false\" ht=\"12.75\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><\/row><row r=\"41\" customFormat=\"false\" ht=\"12.75\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><\/row><row r=\"42\" customFormat=\"false\" ht=\"12.75\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><\/row><row r=\"43\" customFormat=\"false\" ht=\"12.75\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><\/row><row r=\"44\" customFormat=\"false\" ht=\"12.75\" hidden=\"false\" customHeight=\"true\" outlineLevel=\"0\" collapsed=\"false\"><c r=\"A44\" s=\"3\"/><c r=\"B44\" s=\"3\"/><\/row><\/sheetData><mergeCells count=\"7\"><mergeCell ref=\"B2:F2\"/><mergeCell ref=\"B3:G3\"/><mergeCell ref=\"B4:F4\"/><mergeCell ref=\"C28:E28\"/><mergeCell ref=\"C29:E29\"/><mergeCell ref=\"B33:F33\"/><mergeCell ref=\"B34:F34\"/><\/mergeCells><printOptions headings=\"false\" gridLines=\"false\" gridLinesSet=\"true\" horizontalCentered=\"false\" verticalCentered=\"false\"/><pageMargins left=\"0.75\" right=\"0.75\" top=\"1\" bottom=\"1\" header=\"0.511811023622047\" footer=\"0.511811023622047\"/><pageSetup paperSize=\"1\" scale=\"100\" fitToWidth=\"1\" fitToHeight=\"1\" pageOrder=\"downThenOver\" orientation=\"portrait\" blackAndWhite=\"false\" draft=\"false\" cellComments=\"none\" horizontalDpi=\"300\" verticalDpi=\"300\" copies=\"1\"/><headerFooter differentFirst=\"false\" differentOddEven=\"false\"><oddHeader><\/oddHeader><oddFooter><\/oddFooter><\/headerFooter><\/worksheet>","xl/sharedStrings.xml":"<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<sst xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" count=\"72\" uniqueCount=\"23\"><si><t xml:space=\"preserve\">LOCAL TRAVEL ONLY<\/t><\/si><si><t xml:space=\"preserve\">Lowndes County School System<\/t><\/si><si><t xml:space=\"preserve\">Request for Reimbursement for Official Travel<\/t><\/si><si><t xml:space=\"preserve\">Name<\/t><\/si><si><t xml:space=\"preserve\">Employee #<\/t><\/si><si><t xml:space=\"preserve\">Location/School<\/t><\/si><si><t xml:space=\"preserve\">Month Ending<\/t><\/si><si><t xml:space=\"preserve\">Date<\/t><\/si><si><t xml:space=\"preserve\"> Location<\/t><\/si><si><t xml:space=\"preserve\">Beginning Odometer<\/t><\/si><si><t xml:space=\"preserve\">Ending Odometer<\/t><\/si><si><t xml:space=\"preserve\">Amount of Mileage<\/t><\/si><si><t xml:space=\"preserve\">TOTAL MILES<\/t><\/si><si><t xml:space=\"preserve\">Total Reimbursement<\/t><\/si><si><t xml:space=\"preserve\">Org__________<\/t><\/si><si><t xml:space=\"preserve\">OBJ__________<\/t><\/si><si><t xml:space=\"preserve\">I do solemnly swear that the above statement is correct and that the expenses were incurred in performance of official duties<\/t><\/si><si><t xml:space=\"preserve\">for the Lowndes County Board of Education.  This report is made in keeping with program assignments.<\/t><\/si><si><t xml:space=\"preserve\">Date: <\/t><\/si><si><t xml:space=\"preserve\">EMPLOYEE SIGNATURE:______________________________________________________<\/t><\/si><si><t xml:space=\"preserve\">SUPERVISOR:________________________________________________________________<\/t><\/si><si><t xml:space=\"preserve\">Date:<\/t><\/si><si><t xml:space=\"preserve\">SUPERINTENDENT:___________________________________________________________<\/t><\/si><\/sst>","_rels/.rels":"<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\"><Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument\" Target=\"xl/workbook.xml\"/><Relationship Id=\"rId2\" Type=\"http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties\" Target=\"docProps/core.xml\"/><Relationship Id=\"rId3\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/extended-properties\" Target=\"docProps/app.xml\"/><Relationship Id=\"rId4\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/custom-properties\" Target=\"docProps/custom.xml\"/>\n<\/Relationships>","docProps/core.xml":"<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<cp:coreProperties xmlns:cp=\"http://schemas.openxmlformats.org/package/2006/metadata/core-properties\" xmlns:dc=\"http://purl.org/dc/elements/1.1/\" xmlns:dcterms=\"http://purl.org/dc/terms/\" xmlns:dcmitype=\"http://purl.org/dc/dcmitype/\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"><dcterms:created xsi:type=\"dcterms:W3CDTF\">2026-07-30T01:57:04Z<\/dcterms:created><dc:creator>openpyxl<\/dc:creator><dc:description><\/dc:description><dc:language>en-US<\/dc:language><cp:lastModifiedBy><\/cp:lastModifiedBy><dcterms:modified xsi:type=\"dcterms:W3CDTF\">2026-07-30T01:58:24Z<\/dcterms:modified><cp:revision>0<\/cp:revision><dc:subject><\/dc:subject><dc:title><\/dc:title><\/cp:coreProperties>","docProps/app.xml":"<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<Properties xmlns=\"http://schemas.openxmlformats.org/officeDocument/2006/extended-properties\" xmlns:vt=\"http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes\"><Template><\/Template><TotalTime>0<\/TotalTime><Application>LibreOffice/24.2.7.2$Linux_X86_64 LibreOffice_project/420$Build-2<\/Application><AppVersion>15.0000<\/AppVersion><\/Properties>","docProps/custom.xml":"<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<Properties xmlns=\"http://schemas.openxmlformats.org/officeDocument/2006/custom-properties\" xmlns:vt=\"http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes\"><\/Properties>","[Content_Types].xml":"<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\"><Default Extension=\"xml\" ContentType=\"application/xml\"/><Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/><Default Extension=\"png\" ContentType=\"image/png\"/><Default Extension=\"jpeg\" ContentType=\"image/jpeg\"/><Override PartName=\"/xl/_rels/workbook.xml.rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/><Override PartName=\"/xl/workbook.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml\"/><Override PartName=\"/xl/theme/theme1.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.theme+xml\"/><Override PartName=\"/xl/styles.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml\"/><Override PartName=\"/xl/worksheets/sheet1.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml\"/><Override PartName=\"/xl/worksheets/sheet2.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml\"/><Override PartName=\"/xl/worksheets/sheet3.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml\"/><Override PartName=\"/xl/sharedStrings.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.sharedStrings+xml\"/><Override PartName=\"/_rels/.rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/><Override PartName=\"/docProps/core.xml\" ContentType=\"application/vnd.openxmlformats-package.core-properties+xml\"/><Override PartName=\"/docProps/app.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.extended-properties+xml\"/><Override PartName=\"/docProps/custom.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.custom-properties+xml\"/>\n<\/Types>"};
+//__TPL_END__
+
+// --- minimal ZIP writer (stored / method 0) ---
+const CRC_TABLE=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=(c&1)?(0xEDB88320^(c>>>1)):(c>>>1);t[n]=c>>>0;}return t;})();
+function crc32(u8){let c=0xFFFFFFFF;for(let i=0;i<u8.length;i++)c=CRC_TABLE[(c^u8[i])&0xFF]^(c>>>8);return (c^0xFFFFFFFF)>>>0;}
+function zipStore(files){ // files: [{name, data:Uint8Array}]
+  const enc=new TextEncoder();
+  const chunks=[], central=[]; let offset=0;
+  const DT=0x21, DD=0x5A61; // fixed dos time/date (arbitrary valid)
+  for(const f of files){
+    const nameB=enc.encode(f.name), d=f.data, crc=crc32(d);
+    const lh=new DataView(new ArrayBuffer(30));
+    lh.setUint32(0,0x04034b50,true); lh.setUint16(4,20,true); lh.setUint16(6,0,true);
+    lh.setUint16(8,0,true); lh.setUint16(10,DT,true); lh.setUint16(12,DD,true);
+    lh.setUint32(14,crc,true); lh.setUint32(18,d.length,true); lh.setUint32(22,d.length,true);
+    lh.setUint16(26,nameB.length,true); lh.setUint16(28,0,true);
+    chunks.push(new Uint8Array(lh.buffer), nameB, d);
+    const ch=new DataView(new ArrayBuffer(46));
+    ch.setUint32(0,0x02014b50,true); ch.setUint16(4,20,true); ch.setUint16(6,20,true);
+    ch.setUint16(8,0,true); ch.setUint16(10,0,true); ch.setUint16(12,DT,true); ch.setUint16(14,DD,true);
+    ch.setUint32(16,crc,true); ch.setUint32(20,d.length,true); ch.setUint32(24,d.length,true);
+    ch.setUint16(28,nameB.length,true);
+    ch.setUint32(42,offset,true);
+    central.push(new Uint8Array(ch.buffer), nameB);
+    offset+=30+nameB.length+d.length;
+  }
+  let cdSize=0; for(const c of central) cdSize+=c.length;
+  const eo=new DataView(new ArrayBuffer(22));
+  eo.setUint32(0,0x06054b50,true); eo.setUint16(8,files.length,true); eo.setUint16(10,files.length,true);
+  eo.setUint32(12,cdSize,true); eo.setUint32(16,offset,true);
+  const total=offset+cdSize+22, out=new Uint8Array(total);
+  let p=0; for(const c of [...chunks,...central,new Uint8Array(eo.buffer)]){ out.set(c,p); p+=c.length; }
+  return out;
+}
+
+// --- xlsx cell surgery ---
+function xesc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function setCell(xml, ref, spec){
+  // replace the whole <c r="ref" .../> or <c r="ref" ...>...</c> element, keeping its style
+  const re=new RegExp('<c r="'+ref+'"([^>]*?)(?:/>|>[\\s\\S]*?</c>)');
+  const m=xml.match(re);
+  if(!m) throw new Error('cell '+ref+' not found in template');
+  let attrs=m[1].replace(/\s*t="[^"]*"/,'');
+  let inner, tattr='';
+  if(spec.blank){ return xml.replace(re,'<c r="'+ref+'"'+attrs+'/>'); }
+  if(spec.str!==undefined){ tattr=' t="inlineStr"'; inner='<is><t xml:space="preserve">'+xesc(spec.str)+'</t></is>'; }
+  else if(spec.formula!==undefined){
+    if(typeof spec.result==='string'){ tattr=' t="str"'; inner='<f>'+xesc(spec.formula)+'</f><v>'+xesc(spec.result)+'</v>'; }
+    else inner='<f>'+xesc(spec.formula)+'</f><v>'+num(spec.result)+'</v>';
+  }
+  else inner='<v>'+num(spec.v)+'</v>';
+  return xml.replace(re,'<c r="'+ref+'"'+attrs+tattr+'>'+inner+'</c>');
+}
+function num(x){ return (Math.round(x*1e6)/1e6).toString(); }
+function excelSerial(dstr){ // 'YYYY-MM-DD' -> Excel serial (1900 system)
+  const [y,m,d]=dstr.split('-').map(Number);
+  return Math.round((Date.UTC(y,m-1,d)-Date.UTC(1899,11,30))/86400000);
+}
+
+function buildXlsx(legs, settings, month){ // month 'YYYY-MM'
+  if(!legs.length) throw new Error('no legs in this month');
+  if(legs.length>51) throw new Error('more than 51 legs (3 pages max)');
+  const pages=Math.max(1,Math.ceil(legs.length/17));
+  const [y,m]=month.split('-').map(Number);
+  const monthEnd=new Date(y,m,0); // last day of month
+  const monthEndTxt=monthEnd.toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'});
+  const rate=settings.rate||0.725;
+  const sheets=['xl/worksheets/sheet1.xml','xl/worksheets/sheet2.xml','xl/worksheets/sheet3.xml'];
+  const sheetNames=['Travel',"Travel (2)","Travel (3)"];
+  const grand=Math.round(legs.reduce((a,l)=>a+(l.miles||0),0)*10)/10;
+  const files={};
+  for(const k in TPL) files[k]=TPL[k];
+
+  for(let p=0;p<3;p++){
+    let xml=files[sheets[p]];
+    if(p<pages){
+      xml=setCell(xml,'C6',{str:settings.name||''});
+      xml=setCell(xml,'C7',{str:settings.empId||''});
+      xml=setCell(xml,'C8',{str:settings.school||''});
+      xml=setCell(xml,'C9',{str:monthEndTxt+(pages>1?('  (page '+(p+1)+' of '+pages+')'):'')});
+      const slice=legs.slice(p*17,p*17+17);
+      let pageTotal=0;
+      for(let i=0;i<17;i++){
+        const r=11+i;
+        if(i<slice.length){
+          const l=slice[i];
+          pageTotal+=l.miles||0;
+          xml=setCell(xml,'B'+r,{v:excelSerial(l.date)});
+          const loc=l.from+' - '+l.to+(l.note?(' ('+l.note+')'):'');
+          xml=setCell(xml,'C'+r,{str:loc});
+          if(l.begin!=null) xml=setCell(xml,'D'+r,{v:l.begin}); else xml=setCell(xml,'D'+r,{blank:1});
+          if(l.end!=null) xml=setCell(xml,'E'+r,{v:l.end}); else xml=setCell(xml,'E'+r,{blank:1});
+          if(l.begin!=null&&l.end!=null)
+            xml=setCell(xml,'F'+r,{formula:'IF(OR($D'+r+'="",$E'+r+'=""),"",$E'+r+'-$D'+r+')',result:Math.round((l.end-l.begin)*10)/10});
+          else
+            xml=setCell(xml,'F'+r,{v:l.miles||0});
+        }else{
+          xml=setCell(xml,'B'+r,{blank:1}); xml=setCell(xml,'C'+r,{blank:1});
+          xml=setCell(xml,'D'+r,{blank:1}); xml=setCell(xml,'E'+r,{blank:1});
+          xml=setCell(xml,'F'+r,{formula:'IF(OR($D'+r+'="",$E'+r+'=""),"",$E'+r+'-$D'+r+')',result:''});
+        }
+      }
+      pageTotal=Math.round(pageTotal*10)/10;
+      if(p===0){
+        let f='SUM(F11:F27)';
+        for(let q=1;q<pages;q++) f+="+'"+sheetNames[q]+"'!F28";
+        xml=setCell(xml,'F28',{formula:f,result:grand});
+        xml=setCell(xml,'F29',{formula:'(F28*'+rate+')',result:Math.round(grand*rate*100)/100});
+      }else{
+        xml=setCell(xml,'F28',{formula:'SUM(F11:F27)',result:pageTotal});
+        xml=setCell(xml,'F29',{formula:'(F28*'+rate+')',result:Math.round(pageTotal*rate*100)/100});
+      }
+    }
+    files[sheets[p]]=xml;
+  }
+  // hide unused continuation pages
+  let wbxml=files['xl/workbook.xml'];
+  for(let p=pages;p<3;p++)
+    wbxml=wbxml.replace('name="'+sheetNames[p]+'" sheetId="'+(p+1)+'" state="visible"',
+                        'name="'+sheetNames[p]+'" sheetId="'+(p+1)+'" state="hidden"');
+  files['xl/workbook.xml']=wbxml;
+
+  const enc=new TextEncoder();
+  const order=['[Content_Types].xml','_rels/.rels','docProps/app.xml','docProps/core.xml','docProps/custom.xml',
+    'xl/workbook.xml','xl/_rels/workbook.xml.rels','xl/styles.xml','xl/sharedStrings.xml','xl/theme/theme1.xml',
+    'xl/worksheets/sheet1.xml','xl/worksheets/sheet2.xml','xl/worksheets/sheet3.xml'];
+  return zipStore(order.filter(n=>files[n]!=null).map(n=>({name:n,data:enc.encode(files[n])})));
+}
+
+// ---------- boot ----------
+showView('trip');
+if(S.active) toast('Trip in progress — resumed');
+</script>
+</body>
+</html>
